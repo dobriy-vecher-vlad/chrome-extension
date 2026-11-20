@@ -39,10 +39,10 @@ html[data-warlord-account-manager-hide-similar-apps] .apps_similarApps {
 html[data-warlord-account-manager-hide-footer] #footer {
 	display: none !important;
 }
-/* Новый интерфейс: подвал — панель управления под игрой и разделитель перед ней (у разделителя класс хешированный,
-   поэтому берём его по соседству с панелью) */
-html[data-warlord-account-manager-hide-footer] [data-testid="app_control_panel"],
-html[data-warlord-account-manager-hide-footer] :has(> hr):has(+ [data-testid="app_control_panel"]) {
+/* Новый интерфейс: подвал — панель управления под игрой и разделитель перед ней. У обоих классы хешированные и
+   меняются с обновлениями ВК, поэтому берём их структурно: всё, что идёт в блоке игры после контейнера игры
+   (у контейнера класс MiniAppPage__container, его суффикс хеша тоже меняется, поэтому ищем по части имени) */
+html[data-warlord-account-manager-hide-footer] [class*="MiniAppPage__container"] ~ * {
 	display: none !important;
 }
 html[data-warlord-account-manager-hide-footer] #apps,
