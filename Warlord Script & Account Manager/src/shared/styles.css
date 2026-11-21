@@ -21,3 +21,65 @@
 	opacity: 1;
 	transform: none;
 }
+
+/* полоса прокрутки поверх содержимого (shared/lib/overlayScrollbar.js) и блок OverlayScroll (shared/components/OverlayScroll.jsx).
+   Высоты блока берутся у внешнего элемента: он задаёт height, max-height или min-height, а область заполняет их */
+.WarlordOverlayScroll {
+	position: relative;
+}
+.WarlordOverlayScroll__viewport {
+	position: relative;
+	height: inherit;
+	min-height: inherit;
+	max-height: inherit;
+}
+/* прокручиваемый элемент с нашей полосой: родная скрыта, прокрутка остаётся родной */
+.WarlordOverlayScroll__native {
+	overflow-x: hidden;
+	overflow-y: auto;
+	scrollbar-width: none;
+}
+.WarlordOverlayScroll__native::-webkit-scrollbar {
+	display: none;
+}
+.WarlordOverlayScroll__native--locked {
+	overflow: hidden;
+}
+/* Полоса лежит поверх правого края и не занимает места, её место (top, left, height) ставит скрипт; для указателя прозрачна: колесо и
+   касания идут в область, а мышью ползунок берётся по координатам. Цвет — цвет текста темы с прозрачностью, поэтому светлая и
+   тёмная темы не требуют правил */
+.WarlordOverlayScroll__track {
+	position: absolute;
+	z-index: 2;
+	display: none;
+	width: 6px;
+	pointer-events: none;
+	color: var(--vkui--color_text_primary, #000);
+}
+.WarlordOverlayScroll__track[data-visible='true'] {
+	display: block;
+}
+.WarlordOverlayScroll__thumb {
+	position: absolute;
+	top: 0;
+	right: 0;
+	width: 6px;
+	border-radius: 10px;
+	background-color: currentColor;
+	opacity: .28;
+	will-change: transform;
+}
+.WarlordOverlayScroll__track[data-hover='true'] .WarlordOverlayScroll__thumb,
+.WarlordOverlayScroll__track[data-dragging='true'] .WarlordOverlayScroll__thumb {
+	opacity: .56;
+}
+/* Браузер сам двигает ползунок вместе с прокруткой (animation-timeline ставит скрипт): оба на компоновщике в одном кадре.
+   Путь ползунка --warlord-overlay-scroll-room и его высоту ставит скрипт */
+@keyframes warlord-overlay-scroll-follow {
+	from {
+		transform: translate3d(0, 0, 0);
+	}
+	to {
+		transform: translate3d(0, var(--warlord-overlay-scroll-room, 0px), 0);
+	}
+}

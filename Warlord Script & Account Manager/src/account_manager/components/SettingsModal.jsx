@@ -8,6 +8,7 @@ import { AppearanceView } from './AppearanceView.jsx';
 import { GeneralView } from './GeneralView.jsx';
 import { HelpView } from './HelpView.jsx';
 import { ProjectLinks } from '../../shared/components/ProjectLinks.jsx';
+import { useOverlayScrollbar } from '../../shared/hooks/useOverlayScrollbar.js';
 import { MyDataView } from './MyDataView.jsx';
 import { StorageView } from './StorageView.jsx';
 
@@ -35,6 +36,7 @@ const SECTIONS = [
 // Виды хранятся стеком (историей): переход вглубь добавляет вид, «Назад», клик по подложке и Esc возвращают к предыдущему,
 // а когда вид один, закрывают окно.
 export function SettingsModal({ modalProps, close, initial }) {
+	const scrollRef = useOverlayScrollbar(); // своя полоса прокрутки вместо родной, как в Warlord Helper
 	const { manager, alertOpen } = useManagerContext();
 	const [stack, setStack] = useState([initial || { name: 'menu' }]);
 	const [reorder, setReorder] = useState(false);
@@ -149,6 +151,7 @@ export function SettingsModal({ modalProps, close, initial }) {
 	return (
 		<ModalPage
 			{...modalProps}
+			getModalContentRef={scrollRef}
 			onClose={goBack}
 			size={420}
 			aria-label="Настройки"

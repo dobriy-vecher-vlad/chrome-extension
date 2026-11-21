@@ -1,0 +1,66 @@
+/* Попап с данными входа в игру. Всё, что можно, делает VKUI (тема vkcom, как у панели аккаунтов), здесь только размеры окна и мелочи.
+   Прокручивает OverlayScroll: высоту окна он берёт у этого блока. Углы не скругляем: окно попапа Chrome прямоугольное */
+.WarlordGameAuth {
+	box-sizing: border-box;
+	width: 340px;
+	max-height: 580px;
+	background: var(--vkui--color_background_modal);
+	color: var(--vkui--color_text_primary);
+	font-family: var(--vkui--font_family_base, -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', arial, sans-serif);
+	font-size: 13px;
+	line-height: 16px;
+}
+.WarlordGameAuth *,
+.WarlordGameAuth *::before,
+.WarlordGameAuth *::after {
+	box-sizing: border-box;
+}
+
+/* пока читается хранилище: окно уже нужной высоты, без прыжка при появлении списка */
+.WarlordGameAuth__loading {
+	height: 160px;
+}
+
+.WarlordGameAuth__fields {
+	padding-bottom: 12px;
+}
+.WarlordGameAuth__actions {
+	display: flex;
+	gap: 8px;
+	padding: 4px 16px 0;
+}
+/* обе кнопки одной ширины */
+.WarlordGameAuth__actions > * {
+	flex: 1 1 0;
+	min-width: 0;
+}
+
+/* длинные значения (у Яндекса идентификатор в 44 символа) не должны растягивать поле и окно: обрезаются внутри поля */
+.WarlordGameAuth .vkuiFormItem__host,
+.WarlordGameAuth input {
+	min-width: 0;
+	max-width: 100%;
+}
+
+/* отступ под последней строкой внутри прокручиваемой области: у внешнего блока padding увеличил бы его выше max-height */
+.WarlordGameAuth__viewport {
+	padding-bottom: 8px;
+}
+
+
+
+/* обёртка AppRoot: VKUI красит её (--vkui--color_background) и даёт overflow: auto, а фон окна и прокрутка у нас свои */
+.WarlordGameAuth .WarlordGameAuth__root.vkui__root--embedded {
+	background: transparent;
+	overflow: visible;
+	height: auto;
+}
+.WarlordGameAuth .vkuiAppRoot__host {
+	overflow: visible !important;
+	height: auto;
+}
+
+/* «игра открыта»: Badge VKUI в зелёном цвете, которым VKUI красит положительные значки (Counter accent-green). У Badge только режимы new и prominent */
+.WarlordGameAuth .WarlordGameAuth__live {
+	background-color: var(--vkui--color_accent_green);
+}

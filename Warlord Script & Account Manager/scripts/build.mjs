@@ -51,15 +51,16 @@ const vkuiCss = {
 
 const options = {
 	// content.js — Warlord Account Manager на странице игры, script.js — Warlord Script на профилях (его вставляет
-	// background, когда probe.js видит профиль), probe.js — лёгкий наблюдатель за страницами vk.ru
-	entryPoints: { content: 'src/account_manager/main.jsx', script: 'src/script/main.jsx', probe: 'src/script/probe.js' },
+	// background, когда probe.js видит профиль), probe.js — лёгкий наблюдатель за страницами vk.ru,
+	// popup.js — попап с данными входа в игру (popup.html лежит в public/)
+	entryPoints: { content: 'src/account_manager/main.jsx', script: 'src/script/main.jsx', probe: 'src/script/probe.js', popup: 'src/game_auth/main.jsx' },
 	outdir: OUT,
 	bundle: true,
 	format: 'iife',
 	target: 'chrome110',
 	jsx: 'automatic',
 	// CSS подключаем строкой: стили живут в Shadow DOM, а не в странице ВК
-	loader: { '.css': 'text' },
+	loader: { '.css': 'text', '.svg': 'dataurl' },
 	plugins: [minifyOwnCss, vkuiCss],
 	define: { 'process.env.NODE_ENV': JSON.stringify(isWatch ? 'development' : 'production') },
 	minify: !isWatch,

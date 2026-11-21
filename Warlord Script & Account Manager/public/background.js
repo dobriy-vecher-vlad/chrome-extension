@@ -45,6 +45,138 @@ chrome.webNavigation.onHistoryStateUpdated.addListener(async ({ tabId, frameId }
 	} catch { /* вкладка закрыта или ушла со страницы игры */ }
 }, { url: [{ hostEquals: 'vk.ru', pathPrefix: '/app5536422' }, { hostEquals: 'vk.ru', pathPrefix: '/games/app5536422' }] });
 
+// ---- Данные входа в игру ----
+// Игра сама присылает серверу логин и пароль в адресе каждого запроса к game.php (на всех платформах), поэтому их не нужно искать
+// в коде страницы: слушаем запросы к *.geronimo.su и разбираем адрес. Хосты площадок (vk.ru, ok.ru и т. д.) для этого не нужны.
+// Записи лежат в chrome.storage.local под ключом gameAuth: { 'vk1': { login, password, t }, ... }, по одной на сервер
+// (vk1, vk2, ya, ok1, ok2, gm — как в Warlord Helper), повторный вход обновляет запись. Показывает их попап (popup.html),
+// а Warlord Helper получает через bridge.js.
+const GAME_AUTH_KEY = 'gameAuth';
+const GAME_AUTH_LIVE_KEY = 'gameAuthLive'; // chrome.storage.session: { номер вкладки: сервер } — где игра открыта сейчас
+const GAME_AUTH_IGNORED_KEY = 'gameAuthIgnored'; // chrome.storage.session: { сервер: «логин|пароль» } — удалены в попапе, не записывать снова
+const GAME_PATH = /\/(warlord_vk2|warlord_vk|warlord_ya1|OK_WARLORD2|OK_WARLORD)\/game\.php$/i;
+const HEX32 = /^[0-9a-f]{32}$/i;
+const DIGITS = /^\d{1,20}$/;
+
+// Запрос игры -> { server, login, password } или null, если это не вход игрока (у клиента есть и служебные запросы
+// вроде api_uid=27&auth_key=0 до авторизации). Параметры лежат в адресе (ВК) или в теле POST (Яндекс), поэтому смотрим оба места.
+// formData — тело запроса в виде { имя: [значения] } (webRequest отдаёт его для application/x-www-form-urlencoded).
+// Значения берём как их прислала игра: у Яндекса в идентификаторе «+» приходит пробелом, и сервер ждёт именно так.
+function readGameAuth(url, formData) {
+	const path = GAME_PATH.exec(url.pathname);
+	if (!path) return null;
+	const get = (name) => {
+		const fromBody = formData && formData[name] && formData[name][0];
+		return fromBody || url.searchParams.get(name) || '';
+	};
+	const type = get('api_type');
+	const apiUid = get('api_uid');
+	const game = path[1].toLowerCase();
+	if (type === 'vk' && (game === 'warlord_vk' || game === 'warlord_vk2')) {
+		const key = get('auth_key');
+		if (!DIGITS.test(apiUid) || !HEX32.test(key)) return null;
+		return { server: game === 'warlord_vk' ? 'vk1' : 'vk2', login: apiUid, password: key.toLowerCase() };
+	}
+	if (type === 'gm' && game === 'warlord_ya1') {
+		const key = get('auth_key');
+		if (!DIGITS.test(apiUid) || !HEX32.test(key)) return null;
+		return { server: 'gm', login: apiUid, password: key.toLowerCase() };
+	}
+	if (type === 'ya' && game === 'warlord_ya1') {
+		// у Яндекса api_uid и lapi_uid — длинный идентификатор пользователя (не число)
+		const key = get('lapi_uid');
+		if (!apiUid || apiUid === '0' || !key || key === '0') return null;
+		return { server: 'ya', login: apiUid, password: key };
+	}
+	if (type === 'ok' && (game === 'ok_warlord' || game === 'ok_warlord2')) {
+		const sig = get('auth_sig');
+		const session = get('session_key');
+		const uid = get('UID');
+		if (!apiUid || !uid || !sig || !session) return null;
+		// у OK логин и пароль составные: «api_uid,UID» и «auth_sig,session_key»
+		return { server: game === 'ok_warlord' ? 'ok1' : 'ok2', login: `${apiUid},${uid}`, password: `${sig},${session}` };
+	}
+	return null;
+}
+
+// Состояние хранилища держим в памяти: запросы игры идут часто, а менять нужно только то, что действительно изменилось
+let gameAuthState = null;
+let gameAuthChain = Promise.resolve();
+const gameAuthLive = new Map();
+
+async function loadGameAuth() {
+	if (!gameAuthState) gameAuthState = (await chrome.storage.local.get(GAME_AUTH_KEY))[GAME_AUTH_KEY] || {};
+	return gameAuthState;
+}
+chrome.storage.onChanged.addListener((changes, area) => {
+	if (area === 'local' && changes[GAME_AUTH_KEY]) gameAuthState = changes[GAME_AUTH_KEY].newValue || {};
+});
+
+async function saveGameAuth(found) {
+	const state = await loadGameAuth();
+	const before = state[found.server];
+	if (before && before.login === found.login && before.password === found.password) return;
+	// Аккаунт удалили в попапе, а игра всё ещё открыта и шлёт те же данные: возвращать его не нужно
+	const ignored = (await chrome.storage.session.get(GAME_AUTH_IGNORED_KEY))[GAME_AUTH_IGNORED_KEY] || {};
+	if (ignored[found.server] === `${found.login}|${found.password}`) return;
+	const record = { login: found.login, password: found.password, t: Date.now() };
+	gameAuthState = { ...state, [found.server]: record };
+	await chrome.storage.local.set({ [GAME_AUTH_KEY]: gameAuthState });
+}
+
+// Значок расширения во вкладке, где открыта игра: подпись и цвет площадки (у вкладки свои, у остальных значок чистый)
+const GAME_BADGES = {
+	vk1: ['VK', '#0077FF'],
+	vk2: ['VK', '#0077FF'],
+	ya: ['YA', '#FC3F1D'],
+	ok1: ['OK', '#FF8800'],
+	ok2: ['OK', '#FF8800'],
+	gm: ['VP', '#0077FF'],
+};
+
+function saveLive() {
+	chrome.storage.session.set({ [GAME_AUTH_LIVE_KEY]: Object.fromEntries(gameAuthLive) }).catch(() => {});
+}
+function rememberLive(tabId, server) {
+	if (gameAuthLive.get(tabId) === server) return;
+	gameAuthLive.set(tabId, server);
+	saveLive();
+	const badge = GAME_BADGES[server];
+	if (badge) {
+		chrome.action.setBadgeText({ tabId, text: badge[0] }).catch(() => {});
+		chrome.action.setBadgeBackgroundColor({ tabId, color: badge[1] }).catch(() => {});
+		chrome.action.setBadgeTextColor({ tabId, color: '#FFFFFF' }).catch(() => {});
+	}
+}
+chrome.tabs.onRemoved.addListener((tabId) => {
+	if (gameAuthLive.delete(tabId)) saveLive();
+});
+// Вкладка перешла на другую страницу (или перезагрузилась): Chrome сбрасывает её значок сам, а отметка «игра открыта» должна
+// появиться заново с первым запросом игры
+chrome.webNavigation.onCommitted.addListener(({ tabId, frameId }) => {
+	if (frameId === 0 && gameAuthLive.delete(tabId)) saveLive();
+});
+
+// Запросы самого расширения и Warlord Helper (он читает чужие данные служебными «пустыми» аккаунтами) не считаются.
+// Клиент игры грузится с разных адресов (на ВК с geronimo.su, на Яндексе, OK и VK Play с адресов площадок), поэтому источник
+// запроса не сверяем с «белым» списком, а исключаем только известные чужие: Warlord Helper (адрес его фрейма), мини-приложения ВК,
+// страницу на GitHub Pages и локальную разработку. Запросы самого расширения идут без вкладки (tabId < 0).
+const NOT_GAME_INITIATORS = ['warlord-helper.website.yandexcloud.net', 'vk-apps.com', 'github.io', 'localhost', '127.0.0.1'];
+chrome.webRequest.onBeforeRequest.addListener((details) => {
+	if (details.tabId < 0) return;
+	try {
+		if (details.initiator) {
+			const initiator = new URL(details.initiator);
+			if (initiator.protocol === 'chrome-extension:') return;
+			if (NOT_GAME_INITIATORS.some((host) => initiator.hostname === host || initiator.hostname.endsWith(`.${host}`))) return;
+		}
+		const found = readGameAuth(new URL(details.url), details.requestBody && details.requestBody.formData);
+		if (!found) return;
+		rememberLive(details.tabId, found.server);
+		gameAuthChain = gameAuthChain.then(() => saveGameAuth(found)).catch(() => {});
+	} catch { /* чужой или неразборчивый адрес */ }
+}, { urls: ['https://*.geronimo.su/*'] }, ['requestBody']);
+
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 	if (sender.id !== chrome.runtime.id) return false;
 	handle(message, sender).then(sendResponse, (error) => sendResponse({ ok: false, error: String(error) }));
@@ -60,6 +192,7 @@ async function handle(message, sender) {
 		case 'vk-group': return vkGroup(message);
 		case 'vk-app': return vkApp(message);
 		case 'fetch': return fetchGame(message);
+		case 'game-auth-get': return gameAuthGet(sender);
 		default: return { ok: false, error: 'unknown message' };
 	}
 }
@@ -311,6 +444,12 @@ async function vkWiki({ w }, sender) {
 		},
 	});
 	return { ok: Boolean(result) };
+}
+
+// Данные входа для Warlord Helper: просит bridge.js со страницы приложения на vk.ru, только оттуда
+async function gameAuthGet(sender) {
+	if (!isVkSender(sender)) return { ok: false, error: 'bad sender' };
+	return { ok: true, accounts: await loadGameAuth() };
 }
 
 // Запросы к серверам игры (хаб, udata.php, game.php) и к файлу статусов игроков, только https и только свои адреса.

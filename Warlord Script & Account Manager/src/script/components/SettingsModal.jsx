@@ -11,6 +11,7 @@ import {
 import { BlocksView, ChoiceView, GeneralView } from './SettingsViews.jsx';
 import { HelpPanel } from './HelpView.jsx';
 import { ProjectLinks } from '../../shared/components/ProjectLinks.jsx';
+import { useOverlayScrollbar } from '../../shared/hooks/useOverlayScrollbar.js';
 import { SchemeContext } from '../lib/SchemeContext.js';
 import { StorageView } from './StorageView.jsx';
 import { useProfileSettings } from '../lib/ScriptSettingsContext.js';
@@ -27,6 +28,7 @@ const SECTIONS = [
 // Окно «Настройки» блока: меню разделов и сами разделы — виды ОДНОГО окна (как в панели аккаунтов).
 // Виды хранятся стеком: «Назад», клик по подложке и Esc возвращают к предыдущему, а когда вид один, закрывают окно.
 export function ProfileSettingsModal({ modalProps, close }) {
+	const scrollRef = useOverlayScrollbar(); // своя полоса прокрутки вместо родной, как в Warlord Helper
 	const { onClosed, alertOpen } = useProfileSettings();
 	const [stack, setStack] = useState(['menu']);
 	const colorScheme = useContext(SchemeContext);
@@ -62,7 +64,7 @@ export function ProfileSettingsModal({ modalProps, close }) {
 	return (
 		// Окно оформлено как окно панели аккаунтов: собственные токены цвета VKUI, а не токены страницы ВК, которыми рисуется
 		// сам блок (платформа vkcom и размеры для касаний заданы в ProfileBlock для всего верхнего слоя)
-		<ModalPage {...modalProps} className={`WarlordScriptSettingsModal vkui--vkCom--${colorScheme}`} onClose={goBack} size={420} aria-label="Настройки" header={header}>
+		<ModalPage {...modalProps} getModalContentRef={scrollRef} className={`WarlordScriptSettingsModal vkui--vkCom--${colorScheme}`} onClose={goBack} size={420} aria-label="Настройки" header={header}>
 			{section ? section.view : (
 				<>
 					{SECTIONS.map((item) => (

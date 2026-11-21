@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Avatar, Footer, IconButton, Link, Placeholder, Separator, SimpleCell, Spinner } from '@vkontakte/vkui';
+import { OverlayScroll } from '../../shared/components/OverlayScroll.jsx';
 import {
 	Icon16Crown,
 	Icon16DropdownOutline,
@@ -322,7 +323,7 @@ function PersonnelSection({ clan, sorting, open, onToggle }) {
 					<Stat label="среднее здоровье" value={numberSpaces(Math.floor(maxHp / members.length))} tip={<span>{numberSpaces(maxHp)} суммарное здоровье</span>} />
 					<Stat label="средний уровень" value={numberSpaces(Math.floor(maxLvl / members.length))} tip={<span>{numberSpaces(maxLvl)} суммарный уровень</span>} />
 				</Grid>
-				<div className="WarlordScriptPlayerTable">
+				<OverlayScroll className="WarlordScriptPlayerTable">
 					{members.slice().sort(memberSorters[sorting - 1] || memberSorters[0]).map((member, x) => (
 						<TableRow
 							key={member.id}
@@ -337,7 +338,7 @@ function PersonnelSection({ clan, sorting, open, onToggle }) {
 							tooltip={<UserCard user={member} />}
 						/>
 					))}
-				</div>
+				</OverlayScroll>
 			</>
 		);
 	}
@@ -375,11 +376,11 @@ function EventsSection({ clan, loadWar, open, onToggle }) {
 			subtitle={`${buildPhrase({ number: actions.wars.to.length, before: ['Совершен', 'Совершено', 'Совершено'], after: ['набег', 'набега', 'набегов'] })} и ${buildPhrase({ number: actions.bosses.length, before: ['убит', 'убито', 'убито'], after: ['босс', 'босса', 'боссов'] })}`}
 		>
 			{!events.length ? <Footer>нет событий в истории</Footer> : (
-				<div className="WarlordScriptPlayerTable">
+				<OverlayScroll className="WarlordScriptPlayerTable">
 					{events.sort((a, b) => b.time - a.time).map((action, x) => (
 						<TableRow key={x} index={x + 1} rows={[{ title: dateForm(action.time, 'large') }, { title: action.text }]} tooltip={action.tooltip ? action.tooltip : false} tooltipSize={640} />
 					))}
-				</div>
+				</OverlayScroll>
 			)}
 		</Section>
 	);
@@ -396,7 +397,7 @@ function Deposits({ list, period }) {
 				<Stat label={numberForm(m1, [`серебро за ${period}`, `серебра за ${period}`, `серебра за ${period}`])} value={numberSpaces(m1)} />
 				<Stat label={numberForm(m3, [`золото за ${period}`, `золота за ${period}`, `золота за ${period}`])} value={numberSpaces(m3)} />
 			</Grid>
-			<div className="WarlordScriptPlayerTable">
+			<OverlayScroll className="WarlordScriptPlayerTable">
 				{list.map((action, x) => (
 					<TableRow
 						key={x}
@@ -410,7 +411,7 @@ function Deposits({ list, period }) {
 						tooltip={<UserCard user={action.user} />}
 					/>
 				))}
-			</div>
+			</OverlayScroll>
 		</>
 	);
 }
@@ -481,7 +482,7 @@ function FightSection({ fight, profile, open, onToggle }) {
 						</Hint>
 					</div>
 				</Grid>
-				<div className="WarlordScriptPlayerTable">
+				<OverlayScroll className="WarlordScriptPlayerTable">
 					{fight.members.slice().sort((a, b) => b.dmg - a.dmg).map((member, x) => (
 						<TableRow
 							key={x}
@@ -503,7 +504,7 @@ function FightSection({ fight, profile, open, onToggle }) {
 							tooltip={<UserCard user={member} />}
 						/>
 					))}
-				</div>
+				</OverlayScroll>
 			</>
 		);
 	}

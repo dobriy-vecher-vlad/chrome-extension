@@ -330,8 +330,7 @@
 /* таблицы игроков и событий */
 .WarlordScriptPlayerTable {
 	--warlord-script-player-table-rows: 6;
-	overflow-x: hidden;
-	overflow-y: auto;
+	/* прокручивает OverlayScroll: высоту он берёт у этого блока */
 	max-height: calc(32px * var(--warlord-script-player-table-rows) + 8px * (var(--warlord-script-player-table-rows) - 1));
 }
 .WarlordScriptPlayerTable__row.vkuiSimpleCell__host,

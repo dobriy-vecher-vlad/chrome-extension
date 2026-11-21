@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Avatar, SimpleCell } from '@vkontakte/vkui';
+import { OverlayScroll } from '../../shared/components/OverlayScroll.jsx';
 import { buildPhrase, calcInitialsAvatarColor, numberSpaces } from '../lib/format.js';
 import { PATH_IMAGES } from '../lib/playerApi.js';
 import { Rich } from './Hints.jsx';
@@ -42,7 +43,7 @@ export function TableRow({ user = {}, index = 0, rows = [], tooltip = false, too
 export const RaidCard = ({ data }) => {
 	const members = (list) => list.slice().sort((a, b) => b.dmg - a.dmg);
 	const side = (list, withTooltip) => (
-		<div className="WarlordScriptPlayerTable">
+		<OverlayScroll className="WarlordScriptPlayerTable">
 			{members(list).map((member, x) => (
 				<TableRow
 					key={x}
@@ -52,7 +53,7 @@ export const RaidCard = ({ data }) => {
 					tooltip={withTooltip && !member.bot ? <UserCard user={member} /> : false}
 				/>
 			))}
-		</div>
+		</OverlayScroll>
 	);
 	const silver = (n) => buildPhrase({ number: n, after: ['серебро', 'серебра', 'серебра'] });
 	const gold = (n) => buildPhrase({ number: n, after: ['золото', 'золота', 'золота'] });
