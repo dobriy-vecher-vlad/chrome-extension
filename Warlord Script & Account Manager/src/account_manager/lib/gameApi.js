@@ -69,9 +69,14 @@ async function findServer(vkId) {
 	return pickServer(servers);
 }
 
-// Игрок из ответа сервера (<u .../>) в виде { nick, lvl, dmg, hp }
+// Игровая аватарка (aid из ответа сервера): те же картинки, что в Warlord Helper (bot/arena/avatar_<aid>.png)
+const PATH_IMAGES = 'https://warlord-helper.website.yandexcloud.net/media/images/';
+export const gameAvatarUrl = (aid) => (aid ? `${PATH_IMAGES}bot/arena/avatar_${aid}.png` : undefined);
+
+// Игрок из ответа сервера (<u .../>) в виде { nick, avatar, lvl, dmg, hp }
 const toProfile = (u) => ({
 	nick: String(u.name || '').trim() || `Player${u.id || ''}`,
+	avatar: Number(u.aid) || 0,
 	lvl: Number(u.lvl) || 0,
 	dmg: Number(u.dmgi) || Number(u.dd) || 0,
 	hp: (Number(u.end) + Number(u.endi)) * 15 || 0,

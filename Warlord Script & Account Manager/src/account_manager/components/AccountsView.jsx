@@ -1,5 +1,6 @@
 import { Avatar, CellButton, Cell, IconButton, List, PlatformProvider } from '@vkontakte/vkui';
 import { Icon24DeleteOutline, Icon24PenOutline, Icon28AddOutline, Icon28MinusOutline } from '@vkontakte/icons';
+import { gameAvatarUrl } from '../lib/gameApi.js';
 import { useManagerContext } from '../ManagerContext.js';
 import { accountTitle } from './AccountRow.jsx';
 
@@ -9,7 +10,7 @@ import { accountTitle } from './AccountRow.jsx';
 export function AccountsView({ reorder, onForm }) {
 	const { manager, confirmRemove, notify, appearance } = useManagerContext();
 	const { accounts, ownId } = manager;
-	const { showAvatars, listNames } = appearance.settings;
+	const { avatarMode, listNames } = appearance.settings;
 	const reorderingClass = reorder ? 'WarlordAccountManagerAccountsView__cell--reordering' : undefined;
 
 	return (
@@ -70,8 +71,10 @@ export function AccountsView({ reorder, onForm }) {
 								onDragFinish={({ from, to }) => manager.reorder(from, to)}
 								before={(
 									<Avatar
+										className={avatarMode === 'game' ? 'WarlordAccountManagerAvatar--square' : undefined}
+										noBorder={avatarMode === 'game'}
 										size={36}
-										src={showAvatars ? account.photo : undefined}
+										src={avatarMode === 'game' ? gameAvatarUrl(account.aid) : avatarMode === 'vk' ? account.photo : undefined}
 										initials={accountTitle(account).charAt(0).toUpperCase()}
 										gradientColor="custom"
 									/>

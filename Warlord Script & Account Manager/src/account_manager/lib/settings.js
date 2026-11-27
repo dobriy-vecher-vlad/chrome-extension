@@ -34,7 +34,7 @@ export const DEFAULT_SETTINGS = {
 	panelBorder: true, // обводка вокруг панели, когда она нарисована карточкой (свободный режим или фон)
 	panelShadow: true, // тень под панелью-карточкой
 	listNames: 'both', // что написано в строке аккаунта: 'both' — имя и ник, 'name' — только имя, 'nick' — только ник; без ника расширение не запрашивает данные игры для списка
-	showAvatars: true, // аватарка в строке аккаунта; без неё расширение не запрашивает фото из ВК
+	avatarMode: 'vk', // аватарка в строке аккаунта: 'vk' — фото из ВКонтакте, 'game' — игровая (как в Warlord Helper), 'off' — без аватарки; фото из ВК запрашиваются только в режиме 'vk', данные игры для 'game'
 	background: DEFAULT_BACKGROUND,
 	panel: null,
 };
@@ -50,6 +50,13 @@ export const LIST_NAMES = [
 	{ value: 'nick', label: 'Только ник' },
 ];
 export const showsName = (mode) => mode !== 'nick';
+
+// Откуда аватарка в строке аккаунта (сегмент в «Оформлении»)
+export const AVATAR_MODES = [
+	{ value: 'vk', label: 'ВКонтакте' },
+	{ value: 'game', label: 'Игровая' },
+	{ value: 'off', label: 'Выключить' },
+];
 export const showsNick = (mode) => mode !== 'name';
 
 const bool = (value, fallback) => (typeof value === 'boolean' ? value : fallback);
@@ -80,7 +87,8 @@ export function normalizeSettings(stored) {
 		panelShadow: bool(source.panelShadow, DEFAULT_SETTINGS.panelShadow),
 		// раньше был переключатель showNicknames: включён — «Имя и ник», выключен — «Только имя»
 		listNames: LIST_NAMES.some((option) => option.value === source.listNames) ? source.listNames : source.showNicknames === false ? 'name' : DEFAULT_SETTINGS.listNames,
-		showAvatars: bool(source.showAvatars, DEFAULT_SETTINGS.showAvatars),
+		// раньше был переключатель showAvatars: включён — «ВКонтакте», выключен — «Выключить»
+		avatarMode: AVATAR_MODES.some((option) => option.value === source.avatarMode) ? source.avatarMode : source.showAvatars === false ? 'off' : DEFAULT_SETTINGS.avatarMode,
 		background: normalizeBackground(source.background),
 		panel: validPanel(source.panel),
 	};
@@ -121,7 +129,7 @@ export function onSettingsChanged(callback) {
 // image: true — в блок входит и картинка фона (хранится отдельно от настроек)
 export const SETTINGS_GROUPS = {
 	page: { fields: ['hideAds', 'hideSimilarApps', 'hideGameId', 'hideFooter', 'hideOptionsBar', 'fixLayoutWidth'] },
-	panel: { fields: ['freeMode', 'panel', 'listNames', 'showAvatars', 'panelWidth', 'panelBorder', 'panelShadow'] },
+	panel: { fields: ['freeMode', 'panel', 'listNames', 'avatarMode', 'panelWidth', 'panelBorder', 'panelShadow'] },
 	background: { fields: ['background'], image: true },
 };
 

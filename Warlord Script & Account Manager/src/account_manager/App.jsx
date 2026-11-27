@@ -50,7 +50,7 @@ const hexToRgba = (hex, alpha) => {
 function Manager({ host, layer, settingsApi, pageScheme }) {
 	const frame = useGameFrame();
 	const { settings, image, update: updateSettings, updateBackground, setImage, reset: resetSettings } = settingsApi;
-	const manager = useAccounts({ nicknames: showsNick(settings.listNames), avatars: settings.showAvatars });
+	const manager = useAccounts({ gameData: showsNick(settings.listNames) || settings.avatarMode === 'game', vkPhotos: settings.avatarMode === 'vk' });
 	const { ready, onFrameSrc, importAccounts } = manager;
 	const free = settings.freeMode;
 	const { background } = settings;
@@ -401,7 +401,7 @@ function Manager({ host, layer, settingsApi, pageScheme }) {
 		card && !settings.panelBorder && 'WarlordAccountManagerPanel--borderless',
 		card && !settings.panelShadow && 'WarlordAccountManagerPanel--shadowless',
 		glass && 'WarlordAccountManagerPanel--glass',
-		!settings.showAvatars && 'WarlordAccountManagerPanel--noAvatars',
+		settings.avatarMode === 'off' && 'WarlordAccountManagerPanel--noAvatars',
 		scheme && `vkui--vkCom--${scheme}`,
 	].filter(Boolean).join(' ');
 	const panelStyle = {
@@ -444,14 +444,14 @@ function Manager({ host, layer, settingsApi, pageScheme }) {
 					style={listMax === null ? undefined : { maxHeight: listMax === 'none' ? 'none' : `${listMax}px` }}
 				>
 					{/* сохранённых аккаунтов ещё нет, а данные грузятся (первый запуск): заглушка вместо пустоты, как скелетоны ВК */}
-					{manager.accounts.length === 0 && manager.loading && <AccountSkeletonRow showAvatar={settings.showAvatars} />}
+					{manager.accounts.length === 0 && manager.loading && <AccountSkeletonRow showAvatar={settings.avatarMode !== 'off'} square={settings.avatarMode === 'game'} />}
 					{manager.accounts.map((item) => (item.separator ? <SeparatorRow key={item.id} /> : (
 						<AccountRow
 							key={item.id}
 							account={item}
 							current={item.id === manager.currentId}
 							loading={manager.loading}
-							showAvatar={settings.showAvatars}
+							avatars={settings.avatarMode}
 							names={settings.listNames}
 							showSettings={!card}
 							onSelect={(target) => {

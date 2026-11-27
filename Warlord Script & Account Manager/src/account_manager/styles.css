@@ -102,6 +102,11 @@
 	margin: 9px 8px 9px 36px;
 	background: var(--vkui--color_separator_primary);
 }
+/* игровая аватарка квадратная со скруглением, как картинки в Warlord Helper; фото из ВК остаётся круглым */
+.WarlordAccountManagerAvatar--square,
+.WarlordAccountManagerAvatar--square img {
+	border-radius: 25% !important;
+}
 .WarlordAccountManagerPanel__rowIcon {
 	flex: none;
 	display: flex;

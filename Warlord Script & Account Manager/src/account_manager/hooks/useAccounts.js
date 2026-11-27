@@ -7,10 +7,10 @@ import { readProfileHash, writeProfileHash } from '../lib/profileHash.js';
 import { getGameFrame } from './useGameFrame.js';
 
 // Список аккаунтов, текущий аккаунт и все действия над ними.
-// nicknames / avatars — показываются ли ники и аватарки в строках (см. настройки оформления). Что не показывается, то и не
-// запрашивается: без ников не нужны данные игры (по запросу на каждый сервер), без аватарок в ответе ВК нет фото, а имена
-// запрашиваются только у аккаунтов без собственного названия.
-export function useAccounts({ nicknames = true, avatars = true } = {}) {
+// gameData — нужны ли данные игры (ник и/или игровая аватарка в строках), vkPhotos — нужны ли фото из ВК (аватарка «ВКонтакте»).
+// Что не показывается, то и не запрашивается: без игровых данных не нужны запросы к игре (по запросу на каждый сервер), без фото
+// в ответе ВК нет фото, а имена запрашиваются только у аккаунтов без собственного названия.
+export function useAccounts({ gameData = true, vkPhotos = true } = {}) {
 	const [accounts, setAccounts] = useState([]);
 	const [ready, setReady] = useState(false);
 	const [currentId, setCurrentId] = useState(null);
@@ -23,8 +23,8 @@ export function useAccounts({ nicknames = true, avatars = true } = {}) {
 	const list = useRef([]); // актуальный список для асинхронных операций
 	const session = useRef(null); // { id, authKey, token } родного аккаунта, живёт только в памяти
 	const appliedSrc = useRef(null); // src, выставленный нами, чтобы отличать его от родного
-	const options = useRef({ nicknames, avatars });
-	options.current = { nicknames, avatars };
+	const options = useRef({ gameData, vkPhotos });
+	options.current = { gameData, vkPhotos };
 	const restored = useRef(false); // восстановление аккаунта из #profile= после загрузки страницы уже выполнено
 	const restoreId = useRef(null); // аккаунт из адреса, который нужно удерживать, пока идёт окно восстановления
 	const restoreUntil = useRef(0);
@@ -76,24 +76,24 @@ export function useAccounts({ nicknames = true, avatars = true } = {}) {
 		try {
 			do {
 				refreshAgain.current = false;
-				const { nicknames: wantNicknames, avatars: wantAvatars } = options.current;
+				const { gameData: wantGame, vkPhotos: wantPhotos } = options.current;
 				const ids = list.current.filter((a) => !isSeparator(a)).map((a) => a.id);
 				// ВК: аватарки нужны всем, имена только тем, у кого нет своего названия
-				const vkIds = wantAvatars ? ids : list.current.filter((a) => !isSeparator(a) && !a.label).map((a) => a.id);
+				const vkIds = wantPhotos ? ids : list.current.filter((a) => !isSeparator(a) && !a.label).map((a) => a.id);
 				// ВК и игра отвечают независимо: каждый результат применяем, как только он пришёл, а не ждём обоих
-				const vkDone = !vkIds.length ? Promise.resolve() : loadVkProfiles(vkIds, current.token, wantAvatars).then((users) => {
+				const vkDone = !vkIds.length ? Promise.resolve() : loadVkProfiles(vkIds, current.token, wantPhotos).then((users) => {
 					const vk = new Map(users.map((u) => {
 						const name = `${u.first_name} ${u.last_name}`.trim();
-						return [u.id, wantAvatars ? { name, photo: u.photo_100 } : { name }];
+						return [u.id, wantPhotos ? { name, photo: u.photo_100 } : { name }];
 					}));
 					commit(list.current.map((account) => (vk.has(account.id) ? { ...account, ...vk.get(account.id) } : account)));
 				});
-				const gameDone = !wantNicknames ? Promise.resolve() : loadGameStats(current, ids).then((stats) => {
+				const gameDone = !wantGame ? Promise.resolve() : loadGameStats(current, ids).then((stats) => {
 					if (!stats) return;
 					commit(list.current.map((account) => {
 						const game = stats.found.get(account.id);
 						// servers — профили на каждом сервере; живут только в памяти (в хранилище не пишутся, см. toStored)
-						if (game) return { ...account, nick: game.nick, dmg: game.dmg, hp: game.hp, missing: false, servers: stats.byServer.get(account.id) };
+						if (game) return { ...account, nick: game.nick, aid: game.avatar, dmg: game.dmg, hp: game.hp, missing: false, servers: stats.byServer.get(account.id) };
 						if (stats.missing.includes(account.id)) return { ...account, missing: true };
 						return account;
 					}));
@@ -106,7 +106,7 @@ export function useAccounts({ nicknames = true, avatars = true } = {}) {
 		}
 	}, [commit]);
 
-	// Ники или аватарки включили: недостающие данные подгружаем сразу, не дожидаясь следующей загрузки страницы
+	// Ники, игровую аватарку или фото ВК включили: недостающие данные подгружаем сразу, не дожидаясь следующей загрузки страницы
 	const firstOptions = useRef(true);
 	useEffect(() => {
 		if (firstOptions.current) {
@@ -114,7 +114,7 @@ export function useAccounts({ nicknames = true, avatars = true } = {}) {
 			return;
 		}
 		refreshAll();
-	}, [nicknames, avatars, refreshAll]);
+	}, [gameData, vkPhotos, refreshAll]);
 
 	// запасной выход: если данные так и не пришли (нет сессии, сеть), скелетон не висит вечно
 	useEffect(() => {

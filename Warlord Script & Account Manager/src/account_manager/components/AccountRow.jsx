@@ -1,14 +1,17 @@
 import { Avatar, Skeleton, Tappable } from '@vkontakte/vkui';
 import { Icon24Settings } from '@vkontakte/icons';
+import { gameAvatarUrl } from '../lib/gameApi.js';
 
 export const accountTitle = (account) => account.label || account.name || `id${account.id}`;
 
 // Строка аккаунта повторяет пункт левого меню ВК: сама строка и шестерёнка справа за её границей,
 // которая появляется при наведении (см. стили `.WarlordAccountManagerPanel__settingsButton`).
-// showAvatar / names — настройки оформления: что выключено, того в строке нет (и данные для него не запрашиваются). names: 'both' — имя
+// avatars ('vk' — фото из ВК, 'game' — игровая аватарка, 'off' — без неё) / names — настройки оформления: что выключено, того в строке нет (и данные для него не запрашиваются). names: 'both' — имя
 // слева и ник справа мелким серым, 'name' — только имя, 'nick' — только ник тем же шрифтом, что и имя (пока ник грузится — скелетон, нет его — пусто).
 // showSettings — шестерёнка настроек аккаунта; на панели-карточке (свободный режим, фон) её нет, настройки открываются из общего окна.
-export function AccountRow({ account, current, loading, showAvatar, names = 'both', showSettings = true, onSelect, onEdit }) {
+export function AccountRow({ account, current, loading, avatars = 'vk', names = 'both', showSettings = true, onSelect, onEdit }) {
+	const showAvatar = avatars !== 'off';
+	const gameAvatar = avatars === 'game';
 	const nickOnly = names === 'nick';
 	// нет ни названия, ни имени из ВК (в режиме «Только ник» — ника из игры), а данные ещё грузятся: вместо «голого» id показываем скелетон
 	const pending = loading && (nickOnly ? !account.nick : !account.label && !account.name);
@@ -16,13 +19,14 @@ export function AccountRow({ account, current, loading, showAvatar, names = 'bot
 	return (
 		<li className="WarlordAccountManagerPanel__item">
 			<Tappable className="WarlordAccountManagerPanel__row" activated={current} onClick={() => onSelect(account)}>
-				{showAvatar && (pending ? (
-					<span className="WarlordAccountManagerPanel__rowIcon"><Skeleton width={20} height={20} borderRadius="50%" /></span>
+				{showAvatar && (pending || (gameAvatar && loading && !account.aid) ? (
+					<span className="WarlordAccountManagerPanel__rowIcon"><Skeleton width={20} height={20} borderRadius={gameAvatar ? 5 : '50%'} /></span>
 				) : (
 					<Avatar
-						className="WarlordAccountManagerPanel__rowIcon"
+						className={`WarlordAccountManagerPanel__rowIcon ${gameAvatar ? 'WarlordAccountManagerAvatar--square' : ''}`}
+						noBorder={gameAvatar}
 						size={20}
-						src={account.photo}
+						src={gameAvatar ? gameAvatarUrl(account.aid) : account.photo}
 						initials={accountTitle(account).charAt(0).toUpperCase()}
 						gradientColor="custom"
 					/>
@@ -52,11 +56,11 @@ export function AccountRow({ account, current, loading, showAvatar, names = 'bot
 }
 
 // Заглушка строки (скелетон), пока сохранённых аккаунтов нет, а данные ещё грузятся
-export function AccountSkeletonRow({ showAvatar }) {
+export function AccountSkeletonRow({ showAvatar, square = false }) {
 	return (
 		<li className="WarlordAccountManagerPanel__item" aria-hidden="true">
 			<div className="WarlordAccountManagerPanel__row">
-				{showAvatar && <span className="WarlordAccountManagerPanel__rowIcon"><Skeleton width={20} height={20} borderRadius="50%" /></span>}
+				{showAvatar && <span className="WarlordAccountManagerPanel__rowIcon"><Skeleton width={20} height={20} borderRadius={square ? 5 : '50%'} /></span>}
 				<span className="WarlordAccountManagerPanel__rowText"><Skeleton width={110} height={12} borderRadius={4} /></span>
 			</div>
 		</li>

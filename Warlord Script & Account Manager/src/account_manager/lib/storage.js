@@ -13,7 +13,7 @@ export const newSeparator = () => ({ id: `separator:${Date.now().toString(36)}${
 export const toStored = (item) => (
 	isSeparator(item)
 		? { id: item.id, separator: true }
-		: { id: item.id, authKey: item.authKey, label: item.label, name: item.name, photo: item.photo, nick: item.nick }
+		: { id: item.id, authKey: item.authKey, label: item.label, name: item.name, photo: item.photo, nick: item.nick, aid: item.aid }
 );
 
 export async function loadAccounts() {

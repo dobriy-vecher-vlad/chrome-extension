@@ -5,7 +5,7 @@ import { fieldNote } from '../../shared/lib/hintText.js';
 import { ColorPicker } from './ColorPicker.jsx';
 import { useManagerContext } from '../ManagerContext.js';
 import { prepareBackgroundImage } from '../lib/backgroundImage.js';
-import { BACKGROUND_RANGES, isSeeThrough, LIST_NAMES, WIDTH_MAX, WIDTH_MIN } from '../lib/settings.js';
+import { AVATAR_MODES, BACKGROUND_RANGES, isSeeThrough, LIST_NAMES, WIDTH_MAX, WIDTH_MIN } from '../lib/settings.js';
 
 // Раздел «Оформление»: переключатели и ползунки, которые меняют вид страницы игры и самой панели.
 // В конце каждого блока кнопка, которая возвращает значения этого блока к стандартным.
@@ -122,12 +122,18 @@ export function AppearanceView() {
 					onChange={(value) => update({ listNames: value })}
 				/>
 			</FormItem>
-			<Option
-				title="Аватарки в списке"
-				description="Аватарка слева в строке аккаунта. Если выключить, фото из ВКонтакте не запрашиваются"
-				checked={settings.showAvatars}
-				onChange={(value) => update({ showAvatars: value })}
-			/>
+			<SimpleCell className="WarlordAccountManagerAppearanceView__nameCell" multiline hasHover={false} hasActive={false} subtitle={fieldNote('Аватарка слева в строке аккаунта: фото из ВКонтакте или аватарка персонажа из игры. Если выключить, фото не запрашиваются')}>
+				Аватарка в списке
+			</SimpleCell>
+			<FormItem className="WarlordAccountManagerAppearanceView__segment">
+				<SegmentedControl
+					size="l"
+					name="avatarMode"
+					value={settings.avatarMode}
+					options={AVATAR_MODES}
+					onChange={(value) => update({ avatarMode: value })}
+				/>
+			</FormItem>
 			<Range
 				title="Ширина панели"
 				unit="px"
