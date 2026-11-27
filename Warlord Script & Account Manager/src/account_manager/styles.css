@@ -414,6 +414,14 @@
 	z-index: 1050 !important; /* VKUI выставляет z-index инлайном, иначе не перебить */
 }
 
+/* «Имя в списке»: заголовок с описанием и под ним сегмент. Отступ между ними меньше обычных 18px (низ ячейки 10 + верх поля 8): выбор
+   относится к заголовку и должен стоять к нему ближе, чем к следующему пункту */
+.WarlordAccountManagerAppearanceView__nameCell.WarlordAccountManagerAppearanceView__nameCell .vkuiSimpleCell__middle {
+	padding-bottom: 6px;
+}
+.WarlordAccountManagerAppearanceView__segment.WarlordAccountManagerAppearanceView__segment {
+	padding-top: 0;
+}
 .WarlordAccountManagerAppearanceView__hint {
 	display: block;
 	padding: 4px var(--warlord-account-manager-modal-gutter, 12px) 12px;

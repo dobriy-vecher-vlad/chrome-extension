@@ -17,13 +17,34 @@
 	const isAppOrigin = (origin) => origin === APP_ORIGIN || DEV_ORIGIN.test(origin);
 	const fromChildFrame = (source) => [...document.querySelectorAll('iframe')].some((frame) => frame.contentWindow === source);
 
-	window.addEventListener('message', (event) => {
+	// Расширение перезагрузили или обновили, пока страница была открыта: этот скрипт остаётся на ней «осиротевшим», и любое обращение
+	// к chrome.runtime бросает «Extension context invalidated». Живой работает только новый после обновления страницы, этот молча уходит
+	const alive = () => {
+		try {
+			return !!chrome.runtime?.id;
+		} catch {
+			return false;
+		}
+	};
+
+	const onMessage = (event) => {
 		const data = event.data;
 		if (!data || data.type !== 'warlord-helper-request') return;
+		if (!alive()) {
+			window.removeEventListener('message', onMessage);
+			window.__warlordBridge = false;
+			return;
+		}
 		// Отвечаем только фрейму на странице приложения: данные входа нельзя отдавать другим страницам и сайтам
 		if (!APP_PAGE.test(location.pathname) || !isAppOrigin(event.origin) || !fromChildFrame(event.source)) return;
 
-		const reply = (payload) => event.source.postMessage({ type: 'warlord-extension-response', id: data.id, version: chrome.runtime.getManifest().version, ...payload }, event.origin);
+		const reply = (payload) => {
+			try {
+				event.source.postMessage({ type: 'warlord-extension-response', id: data.id, version: chrome.runtime.getManifest().version, ...payload }, event.origin);
+			} catch {
+				// расширение перезагрузили посреди ответа: отвечать некому, приложение само прекратит ждать по таймауту
+			}
+		};
 		if (data.action === 'ping') {
 			reply({ ok: true });
 			return;
@@ -37,5 +58,6 @@
 		} catch {
 			reply({ ok: false }); // расширение перезагрузили, пока страница была открыта
 		}
-	});
+	};
+	window.addEventListener('message', onMessage);
 })();

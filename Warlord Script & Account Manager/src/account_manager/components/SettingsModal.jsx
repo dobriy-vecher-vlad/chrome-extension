@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Button, Footnote, ModalPage, ModalPageHeader, PanelHeaderBack, SimpleCell } from '@vkontakte/vkui';
 import { Icon28FolderOutline, Icon28HelpCircleOutline, Icon28KeyOutline, Icon28PaletteOutline, Icon28SettingsOutline, Icon28Users3Outline } from '@vkontakte/icons';
 import { useManagerContext } from '../ManagerContext.js';
@@ -34,16 +34,24 @@ const SECTIONS = [
 // Теперь меняется только содержимое.
 // Окно создаёт useModalManager; initial = { name: 'form', mode, accountId } открывает сразу форму аккаунта (шестерёнка в колонке).
 // Виды хранятся стеком (историей): переход вглубь добавляет вид, «Назад», клик по подложке и Esc возвращают к предыдущему,
-// а когда вид один, закрывают окно.
+// а когда вид один, закрывают окно. Как в Warlord Helper (modalMemory, useKeepScroll), вернувшись назад, человек видит всё как оставил:
+// виды стека остаются построенными (скрыты), поэтому их состояние (раскрытое, введённое) цело, а положение прокрутки каждого запоминается.
+// Закрыли окно совсем — следующее открытие начинается с чистого листа.
 export function SettingsModal({ modalProps, close, initial }) {
-	const scrollRef = useOverlayScrollbar(); // своя полоса прокрутки вместо родной, как в Warlord Helper
+	const scrollbarRef = useOverlayScrollbar(); // своя полоса прокрутки вместо родной, как в Warlord Helper
+	const contentRef = useRef(null); // прокручиваемая область окна: её положение запоминается для каждого вида
+	const scrollRef = useCallback((element) => {
+		contentRef.current = element;
+		scrollbarRef(element);
+	}, [scrollbarRef]);
+	const scrolls = useRef([]); // положение прокрутки видов под верхним, по номеру в стеке
 	const { manager, alertOpen } = useManagerContext();
 	const [stack, setStack] = useState([initial || { name: 'menu' }]);
 	const [reorder, setReorder] = useState(false);
 	const view = stack[stack.length - 1];
-	const standalone = view.name === 'form' && stack.length === 1; // форма открыта сразу, возвращаться некуда
 
 	const go = (next) => {
+		scrolls.current[stack.length - 1] = contentRef.current ? contentRef.current.scrollTop : 0;
 		setReorder(false);
 		setStack((current) => [...current, next]);
 	};
@@ -55,6 +63,26 @@ export function SettingsModal({ modalProps, close, initial }) {
 		setReorder(false);
 		setStack((current) => current.slice(0, -1));
 	};
+
+	// Новый вид открывается сверху, а вид, к которому вернулись, получает свою прежнюю позицию (после двух кадров: содержимое окна VKUI
+	// появляется не мгновенно). Убранные из стека виды позиции больше не хранят
+	const depth = stack.length;
+	const lastDepth = useRef(depth);
+	useLayoutEffect(() => {
+		const grew = depth > lastDepth.current;
+		lastDepth.current = depth;
+		scrolls.current.length = Math.min(scrolls.current.length, depth);
+		const box = contentRef.current;
+		if (!box) return undefined;
+		const top = grew ? 0 : scrolls.current[depth - 1] || 0;
+		box.scrollTop = top;
+		if (!top) return undefined;
+		const frames = [requestAnimationFrame(() => {
+			box.scrollTop = top;
+			frames.push(requestAnimationFrame(() => { box.scrollTop = top; }));
+		})];
+		return () => frames.forEach(cancelAnimationFrame);
+	}, [depth]);
 
 	// Esc: как «Назад» или «Закрыть». ModalPage сам Esc не обрабатывает. Пока открыто подтверждение (Alert), Esc
 	// относится к нему: оно закрывается само, а окно под ним трогать не нужно.
@@ -104,49 +132,49 @@ export function SettingsModal({ modalProps, close, initial }) {
 		mydata: <ModalPageHeader before={back}>Мои данные</ModalPageHeader>,
 	}[view.name];
 
-	let content;
-	switch (view.name) {
-		case 'menu':
-			content = (
-				<>
-					{SECTIONS.map((section) => (
-						<SimpleCell key={section.name} before={section.icon} subtitle={section.subtitle} chevron="always" onClick={() => go({ name: section.name })}>
-							{section.title}
-						</SimpleCell>
-					))}
-					<ProjectLinks token={manager.token} />
-				</>
-			);
-			break;
-		case 'general':
-			content = <GeneralView />;
-			break;
-		case 'accounts':
-			content = <AccountsView reorder={reorder} onForm={(form) => go({ name: 'form', ...form })} />;
-			break;
-		case 'storage':
-			content = <StorageView />;
-			break;
-		case 'appearance':
-			content = <AppearanceView />;
-			break;
-		case 'help':
-			content = <HelpView />;
-			break;
-		case 'mydata':
-			content = <MyDataView />;
-			break;
-		default:
-			content = (
-				<AccountForm
-					key={`${view.mode}:${view.accountId ?? 'new'}`}
-					mode={view.mode}
-					accountId={view.accountId}
-					standalone={standalone}
-					onDone={goBack}
-				/>
-			);
-	}
+	// Содержимое вида; виды под верхним остаются построенными, но скрыты (см. выше)
+	const renderView = (entry, index) => {
+		switch (entry.name) {
+			case 'menu':
+				return (
+					<>
+						{SECTIONS.map((section) => (
+							<SimpleCell key={section.name} before={section.icon} subtitle={section.subtitle} chevron="always" onClick={() => go({ name: section.name })}>
+								{section.title}
+							</SimpleCell>
+						))}
+						<ProjectLinks token={manager.token} />
+					</>
+				);
+			case 'general':
+				return <GeneralView />;
+			case 'accounts':
+				return <AccountsView reorder={reorder && index === stack.length - 1} onForm={(form) => go({ name: 'form', ...form })} />;
+			case 'storage':
+				return <StorageView />;
+			case 'appearance':
+				return <AppearanceView />;
+			case 'help':
+				return <HelpView />;
+			case 'mydata':
+				return <MyDataView />;
+			default:
+				return (
+					<AccountForm
+						key={`${entry.mode}:${entry.accountId ?? 'new'}`}
+						mode={entry.mode}
+						accountId={entry.accountId}
+						standalone={entry.name === 'form' && index === 0}
+						onDone={goBack}
+					/>
+				);
+		}
+	};
+	const content = stack.map((entry, index) => (
+		<div key={`${index}:${entry.name}:${entry.mode ?? ''}:${entry.accountId ?? ''}`} hidden={index !== stack.length - 1}>
+			{renderView(entry, index)}
+		</div>
+	));
 
 	return (
 		<ModalPage

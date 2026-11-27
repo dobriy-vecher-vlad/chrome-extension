@@ -33,7 +33,7 @@ export const DEFAULT_SETTINGS = {
 	panelWidth: WIDTH_DEFAULT,
 	panelBorder: true, // обводка вокруг панели, когда она нарисована карточкой (свободный режим или фон)
 	panelShadow: true, // тень под панелью-карточкой
-	showNicknames: true, // ник игрока в строке аккаунта; без него расширение не запрашивает данные игры для списка
+	listNames: 'both', // что написано в строке аккаунта: 'both' — имя и ник, 'name' — только имя, 'nick' — только ник; без ника расширение не запрашивает данные игры для списка
 	showAvatars: true, // аватарка в строке аккаунта; без неё расширение не запрашивает фото из ВК
 	background: DEFAULT_BACKGROUND,
 	panel: null,
@@ -42,6 +42,15 @@ export const DEFAULT_SETTINGS = {
 const validPanel = (panel) => (
 	panel && [panel.x, panel.y, panel.height].every(Number.isFinite) ? { x: panel.x, y: panel.y, height: panel.height } : null
 );
+
+// Что показывать в строке аккаунта (сегмент в «Оформлении»)
+export const LIST_NAMES = [
+	{ value: 'both', label: 'Имя и ник' },
+	{ value: 'name', label: 'Только имя' },
+	{ value: 'nick', label: 'Только ник' },
+];
+export const showsName = (mode) => mode !== 'nick';
+export const showsNick = (mode) => mode !== 'name';
 
 const bool = (value, fallback) => (typeof value === 'boolean' ? value : fallback);
 const clamp = (value, [min, max], fallback) => (Number.isFinite(value) ? Math.min(max, Math.max(min, Math.round(value))) : fallback);
@@ -69,7 +78,8 @@ export function normalizeSettings(stored) {
 		panelWidth: clamp(source.panelWidth, [WIDTH_MIN, WIDTH_MAX], WIDTH_DEFAULT),
 		panelBorder: bool(source.panelBorder, DEFAULT_SETTINGS.panelBorder),
 		panelShadow: bool(source.panelShadow, DEFAULT_SETTINGS.panelShadow),
-		showNicknames: bool(source.showNicknames, DEFAULT_SETTINGS.showNicknames),
+		// раньше был переключатель showNicknames: включён — «Имя и ник», выключен — «Только имя»
+		listNames: LIST_NAMES.some((option) => option.value === source.listNames) ? source.listNames : source.showNicknames === false ? 'name' : DEFAULT_SETTINGS.listNames,
 		showAvatars: bool(source.showAvatars, DEFAULT_SETTINGS.showAvatars),
 		background: normalizeBackground(source.background),
 		panel: validPanel(source.panel),
@@ -97,7 +107,11 @@ export function onSettingsChanged(callback) {
 			if (area === 'local' && changes[KEY]) callback(normalizeSettings(changes[KEY].newValue));
 		};
 		chrome.storage.onChanged.addListener(listener);
-		return () => chrome.storage.onChanged.removeListener(listener);
+		return () => {
+			try {
+				chrome.storage.onChanged.removeListener(listener);
+			} catch { /* расширение перезагружено: у «осиротевшей» страницы отписываться уже не от чего */ }
+		};
 	} catch {
 		return () => {};
 	}
@@ -107,7 +121,7 @@ export function onSettingsChanged(callback) {
 // image: true — в блок входит и картинка фона (хранится отдельно от настроек)
 export const SETTINGS_GROUPS = {
 	page: { fields: ['hideAds', 'hideSimilarApps', 'hideGameId', 'hideFooter', 'hideOptionsBar', 'fixLayoutWidth'] },
-	panel: { fields: ['freeMode', 'panel', 'showNicknames', 'showAvatars', 'panelWidth', 'panelBorder', 'panelShadow'] },
+	panel: { fields: ['freeMode', 'panel', 'listNames', 'showAvatars', 'panelWidth', 'panelBorder', 'panelShadow'] },
 	background: { fields: ['background'], image: true },
 };
 
@@ -160,7 +174,11 @@ export function onBackgroundImageChanged(callback) {
 			if (area === 'local' && changes[IMAGE_KEY]) callback(validImage(changes[IMAGE_KEY].newValue));
 		};
 		chrome.storage.onChanged.addListener(listener);
-		return () => chrome.storage.onChanged.removeListener(listener);
+		return () => {
+			try {
+				chrome.storage.onChanged.removeListener(listener);
+			} catch { /* расширение перезагружено: у «осиротевшей» страницы отписываться уже не от чего */ }
+		};
 	} catch {
 		return () => {};
 	}

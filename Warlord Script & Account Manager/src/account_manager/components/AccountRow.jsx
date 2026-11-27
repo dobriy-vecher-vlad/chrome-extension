@@ -5,11 +5,13 @@ export const accountTitle = (account) => account.label || account.name || `id${a
 
 // Строка аккаунта повторяет пункт левого меню ВК: сама строка и шестерёнка справа за её границей,
 // которая появляется при наведении (см. стили `.WarlordAccountManagerPanel__settingsButton`).
-// showAvatar / showNickname — настройки оформления: что выключено, того в строке нет (и данные для него не запрашиваются).
+// showAvatar / names — настройки оформления: что выключено, того в строке нет (и данные для него не запрашиваются). names: 'both' — имя
+// слева и ник справа мелким серым, 'name' — только имя, 'nick' — только ник тем же шрифтом, что и имя (пока ник грузится — скелетон, нет его — пусто).
 // showSettings — шестерёнка настроек аккаунта; на панели-карточке (свободный режим, фон) её нет, настройки открываются из общего окна.
-export function AccountRow({ account, current, loading, showAvatar, showNickname, showSettings = true, onSelect, onEdit }) {
-	// нет ни названия, ни имени из ВК, а данные ещё грузятся: вместо «голого» id показываем скелетон
-	const pending = loading && !account.label && !account.name;
+export function AccountRow({ account, current, loading, showAvatar, names = 'both', showSettings = true, onSelect, onEdit }) {
+	const nickOnly = names === 'nick';
+	// нет ни названия, ни имени из ВК (в режиме «Только ник» — ника из игры), а данные ещё грузятся: вместо «голого» id показываем скелетон
+	const pending = loading && (nickOnly ? !account.nick : !account.label && !account.name);
 
 	return (
 		<li className="WarlordAccountManagerPanel__item">
@@ -30,8 +32,8 @@ export function AccountRow({ account, current, loading, showAvatar, showNickname
 						<Skeleton width={110} height={12} borderRadius={4} />
 					) : (
 						<>
-							<span className="WarlordAccountManagerPanel__rowName">{accountTitle(account)}</span>
-							{showNickname && (
+							{nickOnly ? <span className="WarlordAccountManagerPanel__rowName">{account.nick || ''}</span> : <span className="WarlordAccountManagerPanel__rowName">{accountTitle(account)}</span>}
+							{names === 'both' && (
 								<span className="WarlordAccountManagerPanel__rowNickname">
 									{account.nick || (loading ? <Skeleton width={36} height={10} borderRadius={4} /> : null)}
 								</span>

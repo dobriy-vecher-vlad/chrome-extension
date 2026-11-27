@@ -42,12 +42,11 @@
 	max-width: 100%;
 }
 
-/* отступ под последней строкой внутри прокручиваемой области: у внешнего блока padding увеличил бы его выше max-height */
+/* компенсатор под последней строкой, как внутреннее поле списков в Warlord Helper (4px): строка с подсветкой при наведении не упирается
+   в нижнюю границу окна. Внутри прокручиваемой области: у внешнего блока padding увеличил бы его выше max-height */
 .WarlordGameAuth__viewport {
-	padding-bottom: 8px;
+	padding-bottom: 4px;
 }
-
-
 
 /* обёртка AppRoot: VKUI красит её (--vkui--color_background) и даёт overflow: auto, а фон окна и прокрутка у нас свои */
 .WarlordGameAuth .WarlordGameAuth__root.vkui__root--embedded {

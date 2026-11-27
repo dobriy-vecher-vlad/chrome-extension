@@ -1,5 +1,6 @@
 import { Div, Footnote, FormItem, IconButton, Input } from '@vkontakte/vkui';
 import { Icon24CopyOutline } from '@vkontakte/icons';
+import { fieldNote } from '../../shared/lib/hintText.js';
 import { useManagerContext } from '../ManagerContext.js';
 
 // Раздел «Мои данные»: ID и игровой ключ аккаунта, под которым открыт сам ВК, с кнопками копирования.
@@ -15,7 +16,7 @@ function CopyField({ label, value, copied, hint }) {
 		}
 	};
 	return (
-		<FormItem top={label} bottom={hint}>
+		<FormItem top={label} bottom={fieldNote(hint)}>
 			<Input
 				readOnly
 				value={value}

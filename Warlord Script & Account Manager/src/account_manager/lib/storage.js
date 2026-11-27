@@ -39,7 +39,11 @@ export function onAccountsChanged(callback) {
 			if (area === 'local' && changes[KEY]) callback(changes[KEY].newValue);
 		};
 		chrome.storage.onChanged.addListener(listener);
-		return () => chrome.storage.onChanged.removeListener(listener);
+		return () => {
+			try {
+				chrome.storage.onChanged.removeListener(listener);
+			} catch { /* расширение перезагружено: у «осиротевшей» страницы отписываться уже не от чего */ }
+		};
 	} catch {
 		return () => {};
 	}

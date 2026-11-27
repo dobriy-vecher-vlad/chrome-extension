@@ -1,4 +1,5 @@
 import { SimpleCell, Switch } from '@vkontakte/vkui';
+import { fieldNote } from '../../shared/lib/hintText.js';
 import { useManagerContext } from '../ManagerContext.js';
 
 // Строка с переключателем: нажатие на любую её часть меняет значение (как в настройках Warlord Script)
@@ -7,7 +8,7 @@ function SwitchRow({ title, description, checked, onChange }) {
 		<SimpleCell
 			Component="label"
 			multiline
-			subtitle={description}
+			subtitle={fieldNote(description)}
 			after={<Switch checked={checked} onChange={(event) => onChange(event.target.checked)} />}
 		>
 			{title}

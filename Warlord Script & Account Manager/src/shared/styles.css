@@ -50,7 +50,7 @@
    тёмная темы не требуют правил */
 .WarlordOverlayScroll__track {
 	position: absolute;
-	z-index: 2;
+	z-index: 3;
 	display: none;
 	width: 6px;
 	pointer-events: none;
@@ -72,6 +72,20 @@
 .WarlordOverlayScroll__track[data-hover='true'] .WarlordOverlayScroll__thumb,
 .WarlordOverlayScroll__track[data-dragging='true'] .WarlordOverlayScroll__thumb {
 	opacity: .56;
+}
+/* Содержимое под ползунком размывается, как в Warlord Helper: на плотных списках полоса не сливается с текстом. Прозрачность тут идёт
+   цветом, а не opacity (opacity гасила бы и размытие), поэтому только там, где есть color-mix; в остальных браузерах прежний вид */
+@supports (background-color: color-mix(in srgb, red 28%, transparent)) {
+	.WarlordOverlayScroll__thumb {
+		opacity: 1;
+		background-color: color-mix(in srgb, currentColor 28%, transparent);
+		-webkit-backdrop-filter: blur(4px);
+		backdrop-filter: blur(4px);
+	}
+	.WarlordOverlayScroll__track[data-hover='true'] .WarlordOverlayScroll__thumb,
+	.WarlordOverlayScroll__track[data-dragging='true'] .WarlordOverlayScroll__thumb {
+		background-color: color-mix(in srgb, currentColor 56%, transparent);
+	}
 }
 /* Браузер сам двигает ползунок вместе с прокруткой (animation-timeline ставит скрипт): оба на компоновщике в одном кадре.
    Путь ползунка --warlord-overlay-scroll-room и его высоту ставит скрипт */

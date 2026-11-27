@@ -49,7 +49,7 @@ chrome.webNavigation.onHistoryStateUpdated.addListener(async ({ tabId, frameId }
 // Игра сама присылает серверу логин и пароль в адресе каждого запроса к game.php (на всех платформах), поэтому их не нужно искать
 // в коде страницы: слушаем запросы к *.geronimo.su и разбираем адрес. Хосты площадок (vk.ru, ok.ru и т. д.) для этого не нужны.
 // Записи лежат в chrome.storage.local под ключом gameAuth: { 'vk1': { login, password, t }, ... }, по одной на сервер
-// (vk1, vk2, ya, ok1, ok2, gm — как в Warlord Helper), повторный вход обновляет запись. Показывает их попап (popup.html),
+// (vk1, vk2, ya, ok1, ok2, gm, mm1, mm2, ex, fs — как в Warlord Helper), повторный вход обновляет запись. Показывает их попап (popup.html),
 // а Warlord Helper получает через bridge.js.
 const GAME_AUTH_KEY = 'gameAuth';
 const GAME_AUTH_LIVE_KEY = 'gameAuthLive'; // chrome.storage.session: { номер вкладки: сервер } — где игра открыта сейчас
@@ -81,6 +81,17 @@ function readGameAuth(url, formData) {
 		const key = get('auth_key');
 		if (!DIGITS.test(apiUid) || !HEX32.test(key)) return null;
 		return { server: 'gm', login: apiUid, password: key.toLowerCase() };
+	}
+	// Мой Мир идёт теми же путями, что Одноклассники (OK_WARLORD — Эрмун, OK_WARLORD2 — Антарес), а EXE и Фотострана тем же путём, что Яндекс
+	if (type === 'mm' && (game === 'ok_warlord' || game === 'ok_warlord2')) {
+		const key = get('auth_key');
+		if (!DIGITS.test(apiUid) || !HEX32.test(key)) return null;
+		return { server: game === 'ok_warlord' ? 'mm1' : 'mm2', login: apiUid, password: key.toLowerCase() };
+	}
+	if ((type === 'ex' || type === 'fs') && game === 'warlord_ya1') {
+		const key = get('auth_key');
+		if (!DIGITS.test(apiUid) || !HEX32.test(key)) return null;
+		return { server: type, login: apiUid, password: key.toLowerCase() };
 	}
 	if (type === 'ya' && game === 'warlord_ya1') {
 		// у Яндекса api_uid и lapi_uid — длинный идентификатор пользователя (не число)
@@ -132,6 +143,10 @@ const GAME_BADGES = {
 	ok1: ['OK', '#FF8800'],
 	ok2: ['OK', '#FF8800'],
 	gm: ['VP', '#0077FF'],
+	mm1: ['MM', '#015FF9'],
+	mm2: ['MM', '#015FF9'],
+	ex: ['EX', '#755EC6'],
+	fs: ['FS', '#0557EF'],
 };
 
 function saveLive() {

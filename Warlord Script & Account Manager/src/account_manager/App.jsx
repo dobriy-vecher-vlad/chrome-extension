@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { AdaptivityProvider, Alert, AppRoot, ConfigProvider, Tappable, useModalManager } from '@vkontakte/vkui';
 import { Icon20Add, Icon20MoreHorizontal, Icon28SettingsOutline } from '@vkontakte/icons';
 import { ErrorBoundary } from '../shared/components/ErrorBoundary.jsx';
+import { hintText } from '../shared/lib/hintText.js';
 import { AccountRow, AccountSkeletonRow, accountTitle, SeparatorRow } from './components/AccountRow.jsx';
 import { SettingsModal } from './components/SettingsModal.jsx';
 import { Toasts } from '../shared/components/Toasts.jsx';
@@ -15,7 +16,7 @@ import { usePanelBox } from './hooks/usePanelBox.js';
 import { useSettings } from './hooks/useSettings.js';
 import { fixLayoutWidth } from './lib/layoutWidth.js';
 import { MIN_HEIGHT } from './lib/panelHost.js';
-import { groupDefaults, isSeeThrough, SETTINGS_GROUPS } from './lib/settings.js';
+import { groupDefaults, isSeeThrough, SETTINGS_GROUPS, showsNick } from './lib/settings.js';
 import { loadLegacyNoticed, saveLegacyNoticed } from './lib/storage.js';
 
 const ROW_HEIGHT = 30; // высота строки панели, см. .WarlordAccountManagerPanel__row в styles.css
@@ -49,7 +50,7 @@ const hexToRgba = (hex, alpha) => {
 function Manager({ host, layer, settingsApi, pageScheme }) {
 	const frame = useGameFrame();
 	const { settings, image, update: updateSettings, updateBackground, setImage, reset: resetSettings } = settingsApi;
-	const manager = useAccounts({ nicknames: settings.showNicknames, avatars: settings.showAvatars });
+	const manager = useAccounts({ nicknames: showsNick(settings.listNames), avatars: settings.showAvatars });
 	const { ready, onFrameSrc, importAccounts } = manager;
 	const free = settings.freeMode;
 	const { background } = settings;
@@ -219,7 +220,7 @@ function Manager({ host, layer, settingsApi, pageScheme }) {
 					},
 				]}
 				title="Удалить аккаунт?"
-				description={`«${accountTitle(account)}» пропадёт из списка. Игровой аккаунт при этом не удаляется: его можно добавить снова.`}
+				description={hintText(`«${accountTitle(account)}» пропадёт из списка. Игровой аккаунт при этом не удаляется: его можно добавить снова.`)}
 			/>
 		));
 	};
@@ -236,9 +237,9 @@ function Manager({ host, layer, settingsApi, pageScheme }) {
 				onClosed={onClosed}
 				actions={[{ title: 'Понятно', mode: 'default' }]}
 				title="Аккаунты перенесены"
-				description={`${added
+				description={hintText(`${added
 					? `Из старого расширения перенесено аккаунтов: ${added}.`
-					: 'Все аккаунты из старого расширения уже есть в списке.'} Теперь старую версию Warlord Script с панелью аккаунтов можно удалить: список хранится в этом расширении, а панель старого мы скрыли.`}
+					: 'Все аккаунты из старого расширения уже есть в списке.'} Теперь старую версию Warlord Script с панелью аккаунтов можно удалить: список хранится в этом расширении, а панель старого мы скрыли.`)}
 			/>
 		), { keepCurrent: true });
 	};
@@ -288,7 +289,7 @@ function Manager({ host, layer, settingsApi, pageScheme }) {
 					},
 				]}
 				title={config.title}
-				description={config.description}
+				description={hintText(config.description)}
 			/>
 		));
 	};
@@ -313,9 +314,9 @@ function Manager({ host, layer, settingsApi, pageScheme }) {
 					{ title: 'Обновить', mode: 'default', action: reloadGame },
 				]}
 				title="Обновить игру?"
-				description={enabled
+				description={hintText(enabled
 					? 'Исправленный Game.js подключится после обновления игры.'
-					: 'Оригинальный Game.js вернётся после обновления игры.'}
+					: 'Оригинальный Game.js вернётся после обновления игры.')}
 			/>
 		));
 	};
@@ -347,7 +348,7 @@ function Manager({ host, layer, settingsApi, pageScheme }) {
 					{ title: 'Скрыть', mode: 'destructive', action: () => updateSettings({ panelHidden: true }) },
 				]}
 				title="Скрыть панель аккаунтов?"
-				description="Панель пропадёт со страницы игры, а вместе с ней отключатся и все правки страницы: реклама, «Игры для вас», подвал, шапка, ширина. Вернуть её можно будет только в настройках Warlord Script на странице профиля."
+				description={hintText('Панель пропадёт со страницы игры, а вместе с ней отключатся и все правки страницы: реклама, «Игры для вас», подвал, шапка, ширина. Вернуть её можно будет только в настройках Warlord Script на странице профиля.')}
 			/>
 		));
 	};
@@ -451,7 +452,7 @@ function Manager({ host, layer, settingsApi, pageScheme }) {
 							current={item.id === manager.currentId}
 							loading={manager.loading}
 							showAvatar={settings.showAvatars}
-							showNickname={settings.showNicknames}
+							names={settings.listNames}
 							showSettings={!card}
 							onSelect={(target) => {
 								// игра перезагружается секунду-две и без отклика непонятно, сработал ли клик

@@ -9,7 +9,7 @@ import { accountTitle } from './AccountRow.jsx';
 export function AccountsView({ reorder, onForm }) {
 	const { manager, confirmRemove, notify, appearance } = useManagerContext();
 	const { accounts, ownId } = manager;
-	const { showAvatars, showNicknames } = appearance.settings;
+	const { showAvatars, listNames } = appearance.settings;
 	const reorderingClass = reorder ? 'WarlordAccountManagerAccountsView__cell--reordering' : undefined;
 
 	return (
@@ -76,7 +76,7 @@ export function AccountsView({ reorder, onForm }) {
 										gradientColor="custom"
 									/>
 								)}
-								subtitle={(showNicknames && account.nick) || `id${account.id}`}
+								subtitle={(listNames === 'both' && account.nick) || `id${account.id}`}
 								after={reorder ? undefined : (
 									<span className="WarlordAccountManagerAccountsView__actions">
 										<IconButton label="Изменить" onClick={() => onForm({ mode: 'edit', accountId: account.id })}>
@@ -90,7 +90,7 @@ export function AccountsView({ reorder, onForm }) {
 									</span>
 								)}
 							>
-								{accountTitle(account)}
+								{listNames === 'nick' && account.nick ? account.nick : accountTitle(account)}
 							</Cell>
 						);
 					})}

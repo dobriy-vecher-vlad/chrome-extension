@@ -11,6 +11,7 @@ const TRACK_INSET = 2; // отступ полосы от верха и низа 
 const TRACK_GUTTER = 2; // отступ полосы от правого края, px
 const TRACK_WIDTH = 6; // ширина полосы, px (в CSS тоже)
 const MIN_THUMB = 24; // самая короткая высота ползунка
+const MIN_RANGE = 1; // меньший запас прокрутки за прокрутку не считается: полосы нет (у окон из VKUI это 8px, см. useOverlayScrollbar)
 const GRAB = 3; // насколько шире ползунка зона, за которую его можно взять мышью (слева от него)
 const LINE = 16; // строка при прокрутке колесом в строчном режиме (deltaMode 1), px
 const WHEEL_CLICK = 40; // шаг колеса не мельче этого считается щелчком мыши (родительская прокрутка плавная), тачпад даёт мелкие шаги
@@ -33,7 +34,7 @@ let counter = 0;
 
 // Возвращает { measure, setLocked, destroy }. measure — пересчитать размеры (вызывается сама при изменении размеров элемента и его
 // прямых потомков), setLocked(true) — без прокрутки и без полосы.
-export function attachOverlayScrollbar(scroller, { locked = false } = {}) {
+export function attachOverlayScrollbar(scroller, { locked = false, minRange = MIN_RANGE } = {}) {
 	const doc = scroller.ownerDocument;
 	const timeline = `--warlord-overlay-scroll-${++counter}`;
 	const useTimeline = driven();
@@ -78,7 +79,7 @@ export function attachOverlayScrollbar(scroller, { locked = false } = {}) {
 		}
 		const client = scroller.clientHeight;
 		const content = scroller.scrollHeight;
-		const needed = !isLocked && content - client > 1 && client > 0;
+		const needed = !isLocked && content - client > minRange && client > 0;
 		const lane = Math.max(0, client - 2 * TRACK_INSET);
 		const length = needed ? Math.min(lane, Math.max(MIN_THUMB, Math.round((lane * client) / content))) : 0;
 		size = { client, content, thumb: length, lane };

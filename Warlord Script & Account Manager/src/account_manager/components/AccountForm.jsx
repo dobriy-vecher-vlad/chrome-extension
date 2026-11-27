@@ -2,6 +2,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Button, FormItem, IconButton, Input, ModalPageHeader, PanelHeaderBack } from '@vkontakte/vkui';
 import { Icon24CopyOutline } from '@vkontakte/icons';
 import { useManagerContext } from '../ManagerContext.js';
+import { fieldNote } from '../../shared/lib/hintText.js';
+import { showsNick } from '../lib/settings.js';
 import { isAuthKey } from '../lib/storage.js';
 import { ProfilePreview } from './ProfilePreview.jsx';
 
@@ -65,7 +67,7 @@ export function AccountForm({ mode, accountId, standalone, onDone }) {
 	// превью при добавлении — живое (человек вводит новый номер); при правке оно строится из уже собранных данных
 	const [addPreview, setAddPreview] = useState({ status: 'idle' });
 	// Ники выключены — данные игры для списка на старте не загружались, поэтому сводку при правке подгружаем здесь, один раз
-	const lazyNeeded = editing && !appearance.settings.showNicknames && !account.servers;
+	const lazyNeeded = editing && !showsNick(appearance.settings.listNames) && !account.servers;
 	const [lazyPreview, setLazyPreview] = useState(null);
 	const preview = !editing
 		? addPreview
@@ -172,7 +174,7 @@ export function AccountForm({ mode, accountId, standalone, onDone }) {
 						top="Номер профиля ВК"
 						htmlFor={idInputId}
 						status={statusOf(idError, idValid)}
-						bottom={idError || undefined}
+						bottom={fieldNote(idError) || undefined}
 					>
 						<Input
 							id={idInputId}
@@ -191,7 +193,7 @@ export function AccountForm({ mode, accountId, standalone, onDone }) {
 						top="Игровой ключ (auth_key)"
 						htmlFor={keyInputId}
 						status={keyMessage ? 'error' : statusOf('', keyValid)}
-						bottom={keyMessage || undefined}
+						bottom={fieldNote(keyMessage) || undefined}
 					>
 						<Input
 							id={keyInputId}
@@ -208,7 +210,7 @@ export function AccountForm({ mode, accountId, standalone, onDone }) {
 					<FormItem
 						top="Игровой ключ (auth_key)"
 						htmlFor={keyInputId}
-						bottom="Ключ вашего аккаунта выдаёт сам ВКонтакте, менять его не нужно"
+						bottom={fieldNote('Ключ вашего аккаунта выдаёт сам ВКонтакте, менять его не нужно')}
 					>
 						<Input
 							id={keyInputId}
@@ -225,7 +227,7 @@ export function AccountForm({ mode, accountId, standalone, onDone }) {
 				<FormItem
 					top="Название"
 					htmlFor={labelInputId}
-					bottom="Необязательно: если пусто, в списке показывается имя из ВК"
+					bottom={fieldNote('Необязательно: если пусто, в списке показывается имя из ВК')}
 				>
 					<Input
 						id={labelInputId}

@@ -1,10 +1,11 @@
 import { useRef } from 'react';
-import { Button, CellButton, Footnote, FormItem, Header, SimpleCell, Slider, Switch } from '@vkontakte/vkui';
+import { Button, CellButton, Footnote, FormItem, Header, SegmentedControl, SimpleCell, Slider, Switch } from '@vkontakte/vkui';
 import { Icon28RefreshOutline } from '@vkontakte/icons';
+import { fieldNote } from '../../shared/lib/hintText.js';
 import { ColorPicker } from './ColorPicker.jsx';
 import { useManagerContext } from '../ManagerContext.js';
 import { prepareBackgroundImage } from '../lib/backgroundImage.js';
-import { BACKGROUND_RANGES, isSeeThrough, WIDTH_MAX, WIDTH_MIN } from '../lib/settings.js';
+import { BACKGROUND_RANGES, isSeeThrough, LIST_NAMES, WIDTH_MAX, WIDTH_MIN } from '../lib/settings.js';
 
 // Раздел «Оформление»: переключатели и ползунки, которые меняют вид страницы игры и самой панели.
 // В конце каждого блока кнопка, которая возвращает значения этого блока к стандартным.
@@ -14,7 +15,7 @@ function Option({ title, description, checked, onChange, hidden }) {
 		<SimpleCell
 			Component="label"
 			multiline
-			subtitle={description}
+			subtitle={fieldNote(description)}
 			after={<Switch checked={checked} onChange={(event) => onChange(event.target.checked)} />}
 		>
 			{title}
@@ -108,12 +109,19 @@ export function AppearanceView() {
 				checked={settings.freeMode}
 				onChange={setFreeMode}
 			/>
-			<Option
-				title="Ники в списке"
-				description="Игровой ник справа в строке аккаунта. Если выключить, данные игры для списка не запрашиваются"
-				checked={settings.showNicknames}
-				onChange={(value) => update({ showNicknames: value })}
-			/>
+			{/* заголовок и описание как у остальных пунктов с переключателем, под ними сам выбор */}
+			<SimpleCell className="WarlordAccountManagerAppearanceView__nameCell" multiline hasHover={false} hasActive={false} subtitle={fieldNote('Что написано в строке аккаунта. Без ника данные игры для списка не запрашиваются')}>
+				Имя в списке
+			</SimpleCell>
+			<FormItem className="WarlordAccountManagerAppearanceView__segment">
+				<SegmentedControl
+					size="l"
+					name="listNames"
+					value={settings.listNames}
+					options={LIST_NAMES}
+					onChange={(value) => update({ listNames: value })}
+				/>
+			</FormItem>
 			<Option
 				title="Аватарки в списке"
 				description="Аватарка слева в строке аккаунта. Если выключить, фото из ВКонтакте не запрашиваются"
@@ -149,7 +157,7 @@ export function AppearanceView() {
 			<FormItem top="Цвет">
 				<ColorPicker value={background.color} onChange={(color) => updateBackground({ color })} onReset={() => updateBackground({ color: null })} />
 			</FormItem>
-			<FormItem top="Картинка" bottom="Картинка уменьшается и хранится в браузере. Без цвета она рисуется на прозрачной панели (сквозь неё видна страница), с цветом лежит поверх него.">
+			<FormItem top="Картинка" bottom={fieldNote('Картинка уменьшается и хранится в браузере. Без цвета она рисуется на прозрачной панели (сквозь неё видна страница), с цветом лежит поверх него.')}>
 				{image && <div className="WarlordAccountManagerAppearanceView__preview" style={{ backgroundImage: `url("${image.data}")` }} />}
 				<div className="WarlordAccountManagerAppearanceView__imageActions">
 					<Button size="s" mode="secondary" onClick={() => fileInput.current?.click()}>{image ? 'Заменить картинку' : 'Выбрать картинку'}</Button>

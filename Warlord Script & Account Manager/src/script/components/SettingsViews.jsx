@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { SimpleCell, Switch } from '@vkontakte/vkui';
+import { fieldNote } from '../../shared/lib/hintText.js';
 import { loadPanelHidden, savePanelHidden } from '../../shared/lib/panelVisibility.js';
 import { SETTINGS_FORM } from '../lib/settings.js';
 import { useProfileSettings } from '../lib/ScriptSettingsContext.js';
@@ -10,7 +11,7 @@ function SwitchRow({ title, description, checked, onChange }) {
 		<SimpleCell
 			Component="label"
 			multiline
-			subtitle={description}
+			subtitle={fieldNote(description)}
 			after={<Switch checked={checked} onChange={(event) => onChange(event.target.checked)} />}
 		>
 			{title}
