@@ -72,7 +72,6 @@ export function AccountsView({ reorder, onForm }) {
 								before={(
 									<Avatar
 										className={avatarMode === 'game' ? 'WarlordAccountManagerAvatar--square' : undefined}
-										noBorder={avatarMode === 'game'}
 										size={36}
 										src={avatarMode === 'game' ? gameAvatarUrl(account.aid) : avatarMode === 'vk' ? account.photo : undefined}
 										initials={accountTitle(account).charAt(0).toUpperCase()}

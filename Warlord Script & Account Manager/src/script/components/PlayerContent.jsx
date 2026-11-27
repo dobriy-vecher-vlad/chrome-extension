@@ -61,7 +61,7 @@ function Section({ id, open, onToggle, icon, title, subtitle, children }) {
 				onClick={() => onToggle(id, !open)}
 				after={<IconButton label="Подробнее"><Icon16DropdownOutline width={16} height={16} style={{ padding: 8 }} /></IconButton>}
 				subtitle={subtitle}
-				before={<Avatar size={32} className="WarlordScriptAppAvatar" noBorder>{icon}</Avatar>}
+				before={<Avatar size={32} className="WarlordScriptAppAvatar">{icon}</Avatar>}
 			>
 				{title}
 			</SimpleCell>
@@ -529,7 +529,7 @@ function ServerRow({ server, onSelect }) {
 			onClick={() => onSelect(server.id)}
 			after={<IconButton label="Перейти"><Icon16ChevronOutline width={16} height={16} style={{ padding: 8, color: 'var(--vkui--color_icon_accent)' }} /></IconButton>}
 			subtitle={`Профиль на сервере ${server.title}`}
-			before={<Avatar src={`${PATH_IMAGES}bot/arena/avatar_1.png`} className="WarlordScriptAppAvatar" noBorder size={32} />}
+			before={<Avatar src={`${PATH_IMAGES}bot/arena/avatar_1.png`} className="WarlordScriptAppAvatar" size={32} />}
 		>
 			{server.user.name}, {server.user.lvl || 0} уровень
 		</SimpleCell>

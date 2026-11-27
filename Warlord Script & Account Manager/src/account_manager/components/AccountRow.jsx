@@ -24,7 +24,6 @@ export function AccountRow({ account, current, loading, avatars = 'vk', names = 
 				) : (
 					<Avatar
 						className={`WarlordAccountManagerPanel__rowIcon ${gameAvatar ? 'WarlordAccountManagerAvatar--square' : ''}`}
-						noBorder={gameAvatar}
 						size={20}
 						src={gameAvatar ? gameAvatarUrl(account.aid) : account.photo}
 						initials={accountTitle(account).charAt(0).toUpperCase()}

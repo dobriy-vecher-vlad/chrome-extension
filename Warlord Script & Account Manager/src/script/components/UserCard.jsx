@@ -16,8 +16,8 @@ export const UserIcons = ({ user = {}, embedded = false }) => (
 );
 
 const avatarOf = (user, size) => (user.avatar
-	? <Avatar src={`${PATH_IMAGES}bot/arena/avatar_${user.avatar}.png`} className="WarlordScriptAppAvatar" noBorder size={size} />
-	: <Avatar className="WarlordScriptAppAvatar" noBorder size={size} gradientColor={calcInitialsAvatarColor(user.vkId || user.id || 0)} initials={user.tag || '#'} />);
+	? <Avatar src={`${PATH_IMAGES}bot/arena/avatar_${user.avatar}.png`} className="WarlordScriptAppAvatar" size={size} />
+	: <Avatar className="WarlordScriptAppAvatar" size={size} gradientColor={calcInitialsAvatarColor(user.vkId || user.id || 0)} initials={user.tag || '#'} />);
 
 // Карточка игрока в подсказке: имя, ссылка и кнопки «Открыть» и «Написать»
 export const UserCard = ({ user }) => (

@@ -24,8 +24,8 @@ export function TableRow({ user = {}, index = 0, rows = [], tooltip = false, too
 				{hasAvatar && (
 					<div className="WarlordScriptPlayerTable__cell WarlordScriptPlayerTable__cell--avatar" title={`avatar_${user.avatar}.png`}>
 						{String(user.avatar).length
-							? <Avatar src={`${PATH_IMAGES}bot/arena/avatar_${user.avatar}.png`} className="WarlordScriptAppAvatar" noBorder size={avatarWidth} />
-							: <Avatar className="WarlordScriptAppAvatar" noBorder size={avatarWidth} gradientColor={calcInitialsAvatarColor(user.vkId || user.id || 0)} initials={user.tag || '#'} />}
+							? <Avatar src={`${PATH_IMAGES}bot/arena/avatar_${user.avatar}.png`} className="WarlordScriptAppAvatar" size={avatarWidth} />
+							: <Avatar className="WarlordScriptAppAvatar" size={avatarWidth} gradientColor={calcInitialsAvatarColor(user.vkId || user.id || 0)} initials={user.tag || '#'} />}
 					</div>
 				)}
 				{rows.map((row, x) => (
