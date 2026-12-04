@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { checkCredentials, loadGameStats, loadPreview, loadVkProfiles } from '../lib/gameApi.js';
-import { SCRIPT_SETTINGS_KEY } from '../../shared/lib/storageKeys.js';
+import { ACCOUNT_MANAGER_SETTINGS_KEY, ACCOUNTS_KEY, IMAGE_CACHE_PREFIX, LEGACY_NOTICE_KEY, PANEL_BACKGROUND_IMAGE_KEY } from '../../shared/lib/storageKeys.js';
 import { isSeparator, loadAccounts, newSeparator, onAccountsChanged, saveAccounts, toStored } from '../lib/storage.js';
 import { parseSrc, patchSrc } from '../lib/gameFrameSrc.js';
 import { readProfileHash, writeProfileHash } from '../lib/profileHash.js';
@@ -16,7 +16,9 @@ export function useAccounts({ gameData = true, vkPhotos = true } = {}) {
 	const [currentId, setCurrentId] = useState(null);
 	const [ownId, setOwnId] = useState(null); // аккаунт, под которым открыт сам ВК
 	const [token, setToken] = useState(''); // токен родного аккаунта для запросов к VK API
-	const [notice, setNotice] = useState('');
+	// Ошибка смены аккаунта: { id, text } или null. Объект с новым id на каждую ошибку, а не строка: две одинаковые ошибки
+	// подряд дали бы ту же строку, состояние не изменилось бы, и уведомление второй раз не показалось бы
+	const [notice, setNotice] = useState(null);
 	// пока не завершилось первое обновление данных за эту загрузку страницы, у аккаунтов без кэша показываем скелетон
 	const [refreshed, setRefreshed] = useState(false);
 
@@ -157,19 +159,23 @@ export function useAccounts({ gameData = true, vkPhotos = true } = {}) {
 		if (!restoring.current) restoreId.current = null; // пользователь выбрал сам: восстановление больше не нужно
 		const params = parseSrc(src);
 		if (!('auth_key' in params) || !('viewer_id' in params)) {
-			setNotice('Не удалось сменить аккаунт: в адресе игры нет нужных параметров');
+			setNotice({ id: Date.now() + Math.random(), text: 'Не удалось сменить профиль, в адресе игры нет нужных параметров' });
 			return false;
 		}
 		const values = { auth_key: account.authKey, viewer_id: String(account.id) };
 		if ('user_id' in params) values.user_id = String(account.id);
 		const next = patchSrc(src, values);
 		appliedSrc.current = next;
-		setNotice('');
+		setNotice(null);
 		setCurrentId(account.id);
 		frame.setAttribute('src', next);
 		writeProfileHash(account.id === session.current?.id ? null : account.id);
 		return true; // true — аккаунт сменён (игра перезагружается), 'reloaded' — игра обновлена под тем же аккаунтом
 	}, [currentId]);
+	// Восстановление ниже вызывает switchTo через ref: сама функция меняется вместе с currentId, и эффект с ней в зависимостях
+	// срабатывал бы второй раз после собственного же переключения, а фрейм игры получал бы адрес дважды (игра грузилась дважды)
+	const switchToRef = useRef(switchTo);
+	switchToRef.current = switchTo;
 
 	// После загрузки страницы: если в адресе есть #profile=<id> и такой аккаунт в списке, сразу включаем его.
 	// Игра при этом сначала загрузится под своим аккаунтом, потом перезагрузится под выбранным.
@@ -186,9 +192,9 @@ export function useAccounts({ gameData = true, vkPhotos = true } = {}) {
 		restoreId.current = id;
 		restoreUntil.current = Date.now() + 15000;
 		restoring.current = true;
-		switchTo(account);
+		switchToRef.current(account);
 		restoring.current = false;
-	}, [ownId, switchTo]);
+	}, [ownId]);
 
 	// ВК пересоздал фрейм с родным адресом в окне восстановления: включаем нужный аккаунт ещё раз
 	useEffect(() => {
@@ -196,13 +202,13 @@ export function useAccounts({ gameData = true, vkPhotos = true } = {}) {
 		const account = list.current.find((a) => !isSeparator(a) && a.id === restoreId.current);
 		if (!account || account.id === ownId) return;
 		restoring.current = true;
-		switchTo(account);
+		switchToRef.current(account);
 		restoring.current = false;
-	}, [nativeTick, ownId, switchTo]);
+	}, [nativeTick, ownId]);
 
 	// Возвращает текст ошибки или null, если аккаунт добавлен. server — сервер, уже найденный окном (чтобы не спрашивать хаб ещё раз).
 	const add = useCallback(async ({ id, authKey, label, server }) => {
-		if (list.current.some((a) => a.id === id)) return 'Аккаунт уже есть в списке';
+		if (list.current.some((a) => a.id === id)) return 'Профиль уже есть в списке';
 		const result = await checkCredentials(id, authKey, server);
 		if (result.error) return result.error;
 		commit([...list.current, { id, authKey, label: label || undefined }]);
@@ -213,7 +219,7 @@ export function useAccounts({ gameData = true, vkPhotos = true } = {}) {
 	// Правка настроек аккаунта. Новый ключ проверяем так же, как при добавлении.
 	const update = useCallback(async (id, { authKey, label }) => {
 		const account = list.current.find((a) => a.id === id);
-		if (!account) return 'Аккаунт не найден';
+		if (!account) return 'Профиль не найден';
 		if (authKey !== account.authKey) {
 			const result = await checkCredentials(id, authKey);
 			if (result.error) return result.error;
@@ -288,14 +294,15 @@ export function useAccounts({ gameData = true, vkPhotos = true } = {}) {
 		refreshAll();
 	}, [commit, refreshAll]);
 
-	// Очистка данных панели аккаунтов (аккаунты, её настройки, кэш картинок). Настройки Warlord Script
-	// (SCRIPT_SETTINGS_KEY) не трогаем: это отдельная часть расширения. Аккаунт, под которым открыт сам ВК, остаётся:
-	// он берётся из адреса игры и появился бы снова при следующей загрузке страницы.
+	// Очистка данных панели аккаунтов (аккаунты, её настройки, картинка фона, кэш картинок). Ключи перечислены явно, а не
+	// «всё, кроме»: в том же хранилище лежат логины и пароли игры (gameAuth, gameAuthIgnored) и настройки Warlord Script,
+	// и очистка панели не должна их стирать. Аккаунт, под которым открыт сам ВК, остаётся: он берётся из адреса игры
+	// и появился бы снова при следующей загрузке страницы.
 	const clearAll = useCallback(async () => {
 		clearing.current = true;
 		try {
-			const keys = Object.keys(await chrome.storage.local.get(null)).filter((key) => key !== SCRIPT_SETTINGS_KEY);
-			await chrome.storage.local.remove(keys);
+			const images = Object.keys(await chrome.storage.local.get(null)).filter((key) => key.startsWith(IMAGE_CACHE_PREFIX));
+			await chrome.storage.local.remove([ACCOUNTS_KEY, ACCOUNT_MANAGER_SETTINGS_KEY, PANEL_BACKGROUND_IMAGE_KEY, LEGACY_NOTICE_KEY, ...images]);
 		} catch { /* расширение перезагружено */ }
 		const own = session.current;
 		commit(own ? [{ id: own.id, authKey: own.authKey }] : []);

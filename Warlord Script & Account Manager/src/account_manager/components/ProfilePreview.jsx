@@ -8,7 +8,7 @@ function gameSubtitle(game) {
 		game.lvl ? `${game.lvl} ур.` : null,
 		game.dmg ? `DMG ${format(game.dmg)}` : null,
 		game.hp ? `HP ${format(game.hp)}` : null,
-	].filter(Boolean).join(' · ');
+	].filter(Boolean).join(', ');
 }
 
 // Строка только для чтения: без наведения и нажатия, но и без «неактивного» вида
@@ -60,7 +60,7 @@ export function ProfilePreview({ id, preview }) {
 		<div className="WarlordAccountManagerProfilePreview">
 			<InfoCell
 				before={<Avatar size={36} src={vk?.photo} initials={(vk?.name || '?').charAt(0).toUpperCase()} gradientColor="custom" />}
-				subtitle={`ВКонтакте · id${id}`}
+				subtitle={`ВКонтакте, id${id}`}
 			>
 				{vk?.name || (loading ? 'Загружаем…' : `Профиль id${id}`)}
 			</InfoCell>

@@ -1,7 +1,7 @@
 import { ACCOUNT_MANAGER_SETTINGS_KEY as KEY, PANEL_BACKGROUND_IMAGE_KEY as IMAGE_KEY } from '../../shared/lib/storageKeys.js';
 
-export const WIDTH_MIN = 200;
-export const WIDTH_MAX = 400;
+export const WIDTH_MIN = 100;
+export const WIDTH_MAX = 300;
 export const WIDTH_DEFAULT = 264;
 
 // Фон панели: цвет (null — не задан) и обработка картинки. dim — затемнение в процентах, blur — размытие в пикселях,

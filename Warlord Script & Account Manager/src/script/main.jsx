@@ -3,6 +3,7 @@ import { watchDom } from '../shared/lib/domObserver.js';
 import { ScriptBlock } from './components/ScriptBlock.jsx';
 import { createLayer, getStyles, readTokens } from './lib/pageHost.js';
 import { reportError } from '../shared/components/ErrorBoundary.jsx';
+import { hideOlder, isOwn, mark, yields } from '../shared/lib/copies.js';
 
 // Warlord Script: блок характеристик игрока на странице профиля vk.ru. Скрипт подставляет background, когда probe.js увидел профиль.
 // ВК — SPA: колонка профиля может исчезнуть и появиться снова (другой профиль), поэтому блок следит за страницей:
@@ -10,10 +11,12 @@ import { reportError } from '../shared/components/ErrorBoundary.jsx';
 
 const HOST_ID = 'warlord-script-host';
 const LAYER_ID = 'warlord-script-layer';
+const COPIES = `#${HOST_ID}, #${LAYER_ID}`;
 
 const findColumn = () => document.querySelector('#page_body .Profile__column');
 
 let instance = null; // { host, layerHost, root, column, path }
+let older = null; // стиль, прячущий блоки младших копий расширения (см. shared/lib/copies.js)
 
 function unmount() {
 	if (!instance) return;
@@ -24,10 +27,10 @@ function unmount() {
 }
 
 function mount(column) {
-	// остатки прежней копии скрипта (расширение обновили при открытой странице)
-	document.getElementById(HOST_ID)?.remove();
+	// остатки прежней копии этого же расширения (его обновили при открытой странице); чужие копии не трогаем, см. copies.js
+	document.querySelectorAll(COPIES).forEach((node) => isOwn(node) && node.remove());
 
-	const host = document.createElement('div');
+	const host = mark(document.createElement('div'));
 	host.id = HOST_ID;
 	const shadow = host.attachShadow({ mode: 'open' });
 	shadow.adoptedStyleSheets = [getStyles().sheet];
@@ -35,6 +38,7 @@ function mount(column) {
 	shadow.append(container);
 
 	const { layerHost, layer } = createLayer(LAYER_ID);
+	mark(layerHost);
 
 	column.prepend(host);
 	const root = createRoot(container);
@@ -53,12 +57,25 @@ function sync() {
 }
 
 function syncUnsafe() {
+	// на странице копия расширения старше: наша уступает
+	if (yields(COPIES)) {
+		unmount();
+		older?.remove();
+		older = null;
+		return;
+	}
 	const column = findColumn();
 	if (!column) {
 		unmount();
 		return;
 	}
-	if (instance && instance.host.isConnected && instance.column === column && instance.path === location.pathname) return;
+	if (older) older.ensure();
+	else older = hideOlder('script', [`#${HOST_ID}`, `#${LAYER_ID}`]);
+	if (instance && instance.host.isConnected && instance.column === column && instance.path === location.pathname) {
+		// младшая копия, встраиваясь, могла убрать наш верхний слой (окна): возвращаем
+		if (!instance.layerHost.isConnected) document.body.append(instance.layerHost);
+		return;
+	}
 	unmount();
 	mount(column);
 }

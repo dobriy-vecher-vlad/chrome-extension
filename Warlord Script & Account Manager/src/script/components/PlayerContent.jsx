@@ -61,7 +61,7 @@ function Section({ id, open, onToggle, icon, title, subtitle, children }) {
 				onClick={() => onToggle(id, !open)}
 				after={<IconButton label="Подробнее"><Icon16DropdownOutline width={16} height={16} style={{ padding: 8 }} /></IconButton>}
 				subtitle={subtitle}
-				before={<Avatar size={32} className="WarlordScriptAppAvatar">{icon}</Avatar>}
+				before={<Avatar size={32} className="WarlordScriptAppAvatar" noBorder>{icon}</Avatar>}
 			>
 				{title}
 			</SimpleCell>
@@ -126,7 +126,7 @@ function PlayerSections({ data, settings, open, onToggle }) {
 						label={profile.guild ? (clan ? 'гильдия' : 'номер гильдии') : 'гильдия'}
 						value={guildName}
 						tip={profile.guild
-							? <span>Ранг — {RANGS[profile.rang - 1]?.title?.toLowerCase()}<br />Стаж — {buildPhrase({ number: Math.floor(Number(profile.date[2]) / 1000 / 60 / 60 / 24), after: days })}</span>
+							? <span>Ранг {RANGS[profile.rang - 1]?.title?.toLowerCase()}<br />Стаж {buildPhrase({ number: Math.floor(Number(profile.date[2]) / 1000 / 60 / 60 / 24), after: days })}</span>
 							: <span>Игрок не состоит в гильдии</span>}
 					/>
 				</Grid>
@@ -199,14 +199,14 @@ function ExtraSection({ profile, open, onToggle }) {
 				<Stat label="первый вход в игру" value={dateForm(parseDate(profile.date?.[0]), 'large')} tip={<span>{dateForm(parseDate(profile.date?.[0]))}</span>} />
 				<Stat label="последний вход в игру" value={dateForm(parseDate(profile.date?.[1]), 'large')} tip={<span>{dateForm(parseDate(profile.date?.[1]))}</span>} />
 				<Stat label="установленный фон" value={ROOMS[profile.room - 1]?.title || 'Не установлен'} />
-				<Stat label="текущая локация" value={REGIONS[profile.location - 1]?.title} tip={<span>Номер локации — {profile.location} из {REGIONS.length}</span>} />
+				<Stat label="текущая локация" value={REGIONS[profile.location - 1]?.title} tip={<span>Локация {profile.location} из {REGIONS.length}</span>} />
 				<Stat label="активный питомец" value={[{ title: 'Нет питомца' }, ...PETS][profile.pet]?.title || 'Не установлен'} />
-				<Stat label="премиум" value={profile.premium ? 'Активирован' : 'Отключён'} tip={<span>Номер подписки — {Number(profile.premium) || 0}</span>} />
+				<Stat label="премиум" value={profile.premium ? 'Активирован' : 'Отключён'} tip={<span>Номер подписки {Number(profile.premium) || 0}</span>} />
 				<Stat label={numberForm(profile.cups || 0, ['кубок арены', 'кубка арены', 'кубков арены'])} value={numberSpaces(profile.cups || 0)} />
 				<Stat
 					label="лига арены"
 					value={[{ title: 'Нет лиги' }, ...LEAGUES][profile.league]?.title}
-					tip={<span>Сундук — {profile.chest ? 'не собран' : 'собран'}<br />Уровень лиги — {profile.league} из {LEAGUES.length - 1}</span>}
+					tip={<span>Сундук {profile.chest ? 'не собран' : 'собран'}<br />Уровень лиги {profile.league} из {LEAGUES.length - 1}</span>}
 				/>
 			</Grid>
 		</Section>
@@ -239,15 +239,15 @@ function GuildSection({ clan, open, onToggle }) {
 					value={numberSpaces(clan.lvl)}
 					tip={(
 						<span>
-							Крепость — {fortress} уровня<br />
-							Кузница — {forge} уровня<br />
-							Академия — {academy} уровня<br /><br />
-							Потом и кровью — {clan.academy[0]} уровня<br />
-							Отдышался - в бой — {clan.academy[1]} уровня<br />
-							Большие карманы — {clan.academy[2]} уровня<br />
-							Советы кузнеца — {clan.academy[3]} уровня<br />
-							Вместе сила — {clan.academy[4]} уровня<br />
-							Опытный охотник — {clan.academy[5]} уровня
+							Крепость {fortress} уровня<br />
+							Кузница {forge} уровня<br />
+							Академия {academy} уровня<br /><br />
+							«Потом и кровью» {clan.academy[0]} уровня<br />
+							«Отдышался - в бой» {clan.academy[1]} уровня<br />
+							«Большие карманы» {clan.academy[2]} уровня<br />
+							«Советы кузнеца» {clan.academy[3]} уровня<br />
+							«Вместе сила» {clan.academy[4]} уровня<br />
+							«Опытный охотник» {clan.academy[5]} уровня
 						</span>
 					)}
 				/>
@@ -468,9 +468,9 @@ function FightSection({ fight, profile, open, onToggle }) {
 					<div className="WarlordScriptStatCard">
 						<Hint text={(
 							<span>
-								Противник — {fight.boss.name}<br />Урон — {numberSpaces(fight.boss.dmg)}<br />Здоровье — {numberSpaces(fight.boss.hp)}<br /><br />
-								Создатель боя — <Link href={`https://vk.ru/id${fight.creator?.vkId}`} target="_blank">{fight.creator?.name}</Link><br />
-								Номер боя — {numberSpaces(fight.id)}<br />В бою — {fight.members.length} из {fight.limit}
+								Противник {fight.boss.name}<br />Урон {numberSpaces(fight.boss.dmg)}<br />Здоровье {numberSpaces(fight.boss.hp)}<br /><br />
+								Бой создал <Link href={`https://vk.ru/id${fight.creator?.vkId}`} target="_blank">{fight.creator?.name}</Link><br />
+								Номер боя {numberSpaces(fight.id)}<br />В бою {fight.members.length} из {fight.limit}
 							</span>
 						)}
 						>

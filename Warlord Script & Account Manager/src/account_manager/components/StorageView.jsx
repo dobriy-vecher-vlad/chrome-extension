@@ -50,8 +50,8 @@ export function StorageView() {
 	};
 	const importAccountsFile = (text) => {
 		const result = importAccountsText(text);
-		if (result === null) notify('В файле не нашлось аккаунтов', 'error');
-		else notify(`Аккаунты: ${result}`);
+		if (result === null) notify('В файле не нашлось профилей', 'error');
+		else notify(`Профили загружены, ${result}`);
 	};
 
 	const exportAppearance = () => {
@@ -80,7 +80,7 @@ export function StorageView() {
 		}
 		appearance.importAppearance(parsed.appearance);
 		const result = importAccountsText(parsed.accountsText);
-		notify(result === null ? 'Оформление загружено, аккаунтов в файле нет' : `Оформление загружено. Аккаунты: ${result}`);
+		notify(result === null ? 'Оформление загружено, профилей в файле нет' : `Оформление и профили загружены, ${result}`);
 	};
 
 	return (
@@ -99,7 +99,7 @@ export function StorageView() {
 				)}
 			</Div>
 
-			<Header>Аккаунты</Header>
+			<Header>Профили</Header>
 			<FileActions accept=".txt,text/plain" exportDisabled={!accounts.some((account) => !account.separator)} onFile={importAccountsFile} onExport={exportAccounts} />
 			<CellButton before={<Icon28DeleteOutline />} appearance="negative" onClick={() => confirmClear('accounts')}>Очистить данные</CellButton>
 

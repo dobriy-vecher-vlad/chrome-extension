@@ -22,7 +22,7 @@ function CopyField({ label, value, copied, hint }) {
 				value={value}
 				onFocus={(event) => event.target.select()}
 				after={(
-					<IconButton label={`Скопировать: ${label}`} onClick={copy}>
+					<IconButton label={`Скопировать ${label}`} onClick={copy}>
 						<Icon24CopyOutline />
 					</IconButton>
 				)}
@@ -52,7 +52,7 @@ export function MyDataView() {
 				label="Игровой ключ (auth_key)"
 				value={own.authKey}
 				copied="Ключ скопирован"
-				hint="Ключ как пароль от персонажа: не передавайте его никому, кроме тех, кому доверяете"
+				hint="Ключ как пароль от персонажа. Не передавайте его никому, кроме тех, кому доверяете"
 			/>
 		</>
 	);

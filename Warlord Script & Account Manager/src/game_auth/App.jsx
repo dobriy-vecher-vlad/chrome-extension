@@ -97,7 +97,7 @@ function Content() {
 	const opened = openServer === undefined ? (list[0].live ? list[0].server : null) : openServer;
 	return (
 		<>
-			<Header afterTitle={<Counter size="s" mode="primary" appearance="neutral">{list.length}</Counter>}>Аккаунты</Header>
+			<Header afterTitle={<Counter size="s" mode="primary" appearance="neutral">{list.length}</Counter>}>Профили</Header>
 			{list.map(({ server, record, live }) => (
 				<Account
 					key={server}

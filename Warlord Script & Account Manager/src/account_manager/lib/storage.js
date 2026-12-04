@@ -1,4 +1,4 @@
-const KEY = 'accounts';
+import { ACCOUNTS_KEY as KEY, LEGACY_NOTICE_KEY } from '../../shared/lib/storageKeys.js';
 
 export const isAuthKey = (value) => /^[0-9a-f]{32}$/i.test(value);
 
@@ -49,8 +49,7 @@ export function onAccountsChanged(callback) {
 	}
 }
 
-// Сообщение «старое расширение можно удалить» показываем один раз, а не при каждой загрузке страницы
-const LEGACY_NOTICE_KEY = 'legacyNoticed';
+// Сообщение «старое расширение можно удалить» показываем один раз, а не при каждой загрузке страницы (ключ LEGACY_NOTICE_KEY)
 
 export async function loadLegacyNoticed() {
 	try {

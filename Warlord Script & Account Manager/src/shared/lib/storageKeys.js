@@ -1,6 +1,13 @@
 // Ключ настроек Warlord Script в chrome.storage: панель аккаунтов при очистке своих данных его не трогает
 export const SCRIPT_SETTINGS_KEY = 'scriptSettings';
 
+// Список профилей панели аккаунтов (account_manager/lib/storage.js)
+export const ACCOUNTS_KEY = 'accounts';
+// Флаг «сообщение о переносе из старого расширения уже показано»
+export const LEGACY_NOTICE_KEY = 'legacyNoticed';
+// Кэш картинок ссылок внизу настроек (shared/hooks/useVkImage.js): по ключу на картинку, «image:тип:id»
+export const IMAGE_CACHE_PREFIX = 'image:';
+
 // Настройки панели аккаунтов. Warlord Script читает и меняет из них только panelHidden (вернуть скрытую панель)
 export const ACCOUNT_MANAGER_SETTINGS_KEY = 'settings';
 // Картинка фона панели { data, luminance } хранится отдельно от настроек: она большая, а настройки пишутся при каждом движении панели

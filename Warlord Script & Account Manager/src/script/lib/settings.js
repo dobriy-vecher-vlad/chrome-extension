@@ -15,6 +15,9 @@ export const SERVER_TITLES = ['Эрмун', 'Антарес'];
 
 export const DEFAULT_SETTINGS = {
 	showVersion: true,
+	// закрепление в левом меню vk.ru (menu/pins.js)
+	pinWiki: true,
+	pinHelper: true,
 	selectedServer: 1,
 	showBanners: true,
 	showServers: true,
@@ -94,8 +97,33 @@ export async function loadSettings() {
 	}
 }
 
-export async function saveSettings(settings) {
+// Изменение части настроек поверх того, что лежит в хранилище сейчас, а не поверх копии вкладки: иначе две открытые вкладки
+// затирали бы друг другу настройки. Возвращает записанное значение (или null, если записать не удалось).
+// beforeWrite(значение) вызывается прямо перед записью: хук запоминает в нём свою запись, чтобы узнать её в событии хранилища.
+export async function patchSettings(fields, beforeWrite) {
 	try {
-		await chrome.storage.local.set({ [KEY]: settings });
-	} catch { /* расширение перезагружено */ }
+		const next = normalize({ ...normalize((await chrome.storage.local.get(KEY))[KEY]), ...fields });
+		beforeWrite?.(next);
+		await chrome.storage.local.set({ [KEY]: next });
+		return next;
+	} catch {
+		return null; // расширение перезагружено
+	}
+}
+
+// Подписка на изменения настроек (в том числе из других вкладок). Возвращает функцию отписки.
+export function onSettingsChanged(callback) {
+	try {
+		const listener = (changes, area) => {
+			if (area === 'local' && changes[KEY]) callback(normalize(changes[KEY].newValue));
+		};
+		chrome.storage.onChanged.addListener(listener);
+		return () => {
+			try {
+				chrome.storage.onChanged.removeListener(listener);
+			} catch { /* расширение перезагружено: у «осиротевшей» страницы отписываться уже не от чего */ }
+		};
+	} catch {
+		return () => {};
+	}
 }

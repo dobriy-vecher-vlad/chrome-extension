@@ -63,7 +63,7 @@ export function StorageView() {
 						{ title: 'Очистить', mode: 'destructive', action: () => { reset(); notify('Данные очищены'); } },
 					]}
 					title="Очистить все данные?"
-					description="Настройки Warlord Script (разделы, сортировка, сервер игры) вернутся к значениям по умолчанию. Данные Warlord Account Manager (аккаунты и его настройки) не затрагиваются."
+					description="Настройки Warlord Script (разделы, сортировка, сервер игры) вернутся к значениям по умолчанию. Данные Warlord Account Manager (профили и его настройки) не затрагиваются."
 				/>
 			)}
 		</>

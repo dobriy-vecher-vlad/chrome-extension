@@ -52,8 +52,9 @@ const vkuiCss = {
 const options = {
 	// content.js — Warlord Account Manager на странице игры, script.js — Warlord Script на профилях (его вставляет
 	// background, когда probe.js видит профиль), probe.js — лёгкий наблюдатель за страницами vk.ru,
-	// popup.js — попап с данными входа в игру (popup.html лежит в public/)
-	entryPoints: { content: 'src/account_manager/main.jsx', script: 'src/script/main.jsx', probe: 'src/script/probe.js', popup: 'src/game_auth/main.jsx' },
+	// menu-pins.js и menu-relay.js — закрепление пунктов в левом меню vk.ru,
+		// popup.js — попап с данными входа в игру (popup.html лежит в public/)
+	entryPoints: { content: 'src/account_manager/main.jsx', script: 'src/script/main.jsx', probe: 'src/script/probe.js', 'menu-pins': 'src/menu/pins.js', 'menu-relay': 'src/menu/relay.js', popup: 'src/game_auth/main.jsx' },
 	outdir: OUT,
 	bundle: true,
 	format: 'iife',

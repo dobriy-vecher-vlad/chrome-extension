@@ -186,9 +186,10 @@ function Manager({ host, layer, settingsApi, pageScheme }) {
 	const notify = (text, kind = 'success') => setToast({ id: Date.now() + Math.random(), text, kind });
 	const clearToast = (id) => setToast((current) => (current && current.id === id ? null : current));
 
-	// ошибки смены аккаунта (нет нужных параметров в адресе игры) приходят как notice
+	// ошибки смены аккаунта (нет нужных параметров в адресе игры) приходят как notice { id, text }: у каждой ошибки свой id,
+	// поэтому и повторная такая же ошибка снова показывает уведомление
 	useEffect(() => {
-		if (manager.notice) notify(manager.notice, 'error');
+		if (manager.notice) notify(manager.notice.text, 'error');
 	}, [manager.notice]);
 
 	// Подтверждение удаления — Alert из VKUI. Показываем его здесь, на уровне панели, а не внутри окна «Настройки»:
@@ -215,12 +216,12 @@ function Manager({ host, layer, settingsApi, pageScheme }) {
 						action: () => {
 							manager.remove(account.id);
 							onRemoved?.();
-							notify('Аккаунт удалён');
+							notify('Профиль удалён');
 						},
 					},
 				]}
-				title="Удалить аккаунт?"
-				description={hintText(`«${accountTitle(account)}» пропадёт из списка. Игровой аккаунт при этом не удаляется: его можно добавить снова.`)}
+				title="Удалить профиль?"
+				description={hintText(`«${accountTitle(account)}» пропадёт из списка. Игровой профиль при этом не удаляется, его можно добавить снова.`)}
 			/>
 		));
 	};
@@ -236,10 +237,10 @@ function Manager({ host, layer, settingsApi, pageScheme }) {
 				key={key}
 				onClosed={onClosed}
 				actions={[{ title: 'Понятно', mode: 'default' }]}
-				title="Аккаунты перенесены"
+				title="Профили перенесены"
 				description={hintText(`${added
-					? `Из старого расширения перенесено аккаунтов: ${added}.`
-					: 'Все аккаунты из старого расширения уже есть в списке.'} Теперь старую версию Warlord Script с панелью аккаунтов можно удалить: список хранится в этом расширении, а панель старого мы скрыли.`)}
+					? `Из старого расширения перенесено профилей ${added}.`
+					: 'Все профили из старого расширения уже есть в списке.'} Теперь старую версию Warlord Script с панелью профилей можно удалить. Список хранится в этом расширении, а панель старого мы скрыли.`)}
 			/>
 		), { keepCurrent: true });
 	};
@@ -248,20 +249,20 @@ function Manager({ host, layer, settingsApi, pageScheme }) {
 	// Очистка всех данных: аккаунты, настройки и кэш. Подтверждение, как и удаление аккаунта, показываем на уровне панели.
 	const CLEAR_KINDS = {
 		accounts: {
-			title: 'Очистить аккаунты?',
-			description: 'Список аккаунтов, названия, порядок и разделители будут удалены. Останется только аккаунт, под которым вы сейчас в ВК. Игровые аккаунты при этом не удаляются: их можно добавить снова. Оформление не затрагивается.',
-			message: 'Аккаунты очищены',
+			title: 'Очистить профили?',
+			description: 'Список профилей, названия, порядок и разделители будут удалены. Останется только профиль, под которым вы сейчас в ВК. Игровые профили при этом не удаляются, их можно добавить снова. Оформление не затрагивается.',
+			message: 'Профили очищены',
 			run: async () => manager.clearAccounts(),
 		},
 		appearance: {
 			title: 'Очистить оформление?',
-			description: 'Настройки страницы игры, панели и фона вернутся к стандартным, картинка фона будет удалена. Аккаунты не затрагиваются.',
+			description: 'Настройки страницы игры, панели и фона вернутся к стандартным, картинка фона будет удалена. Профили не затрагиваются.',
 			message: 'Оформление очищено',
 			run: () => settingsApi.clear(),
 		},
 		all: {
 			title: 'Очистить все данные?',
-			description: 'Список аккаунтов, названия, порядок и настройки панели будут удалены. Останется только аккаунт, под которым вы сейчас в ВК. Игровые аккаунты при этом не удаляются: их можно добавить снова. Данные Warlord Script не затрагиваются.',
+			description: 'Список профилей с названиями и порядком, оформление, картинка фона и общие настройки панели будут удалены. Останется только профиль, под которым вы сейчас в ВК. Игровые профили при этом не удаляются, их можно добавить снова. Сохранённые логины и пароли игры и настройки Warlord Script не затрагиваются.',
 			message: 'Данные очищены',
 			run: async () => {
 				await manager.clearAll();
@@ -347,8 +348,8 @@ function Manager({ host, layer, settingsApi, pageScheme }) {
 					{ title: 'Отмена', mode: 'cancel' },
 					{ title: 'Скрыть', mode: 'destructive', action: () => updateSettings({ panelHidden: true }) },
 				]}
-				title="Скрыть панель аккаунтов?"
-				description={hintText('Панель пропадёт со страницы игры, а вместе с ней отключатся и все правки страницы: реклама, «Игры для вас», подвал, шапка, ширина. Вернуть её можно будет только в настройках Warlord Script на странице профиля.')}
+				title="Скрыть панель профилей?"
+				description={hintText('Панель пропадёт со страницы игры, а вместе с ней отключатся и все правки страницы, то есть реклама, «Игры для вас», подвал, шапка и ширина. Вернуть её можно будет только в настройках Warlord Script на странице профиля.')}
 			/>
 		));
 	};
@@ -467,7 +468,7 @@ function Manager({ host, layer, settingsApi, pageScheme }) {
 					<li className="WarlordAccountManagerPanel__item">
 						<Tappable className="WarlordAccountManagerPanel__row" onClick={() => openAccountForm({ mode: 'add' })}>
 							<span className="WarlordAccountManagerPanel__rowIcon"><Icon20Add /></span>
-							<span className="WarlordAccountManagerPanel__rowText"><span className="WarlordAccountManagerPanel__rowName">Добавить аккаунт</span></span>
+							<span className="WarlordAccountManagerPanel__rowText"><span className="WarlordAccountManagerPanel__rowName">Добавить профиль</span></span>
 						</Tappable>
 					</li>
 				</ul>

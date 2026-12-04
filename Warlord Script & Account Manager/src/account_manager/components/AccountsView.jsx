@@ -17,7 +17,7 @@ export function AccountsView({ reorder, onForm }) {
 		<>
 			{!reorder && (
 				<>
-					<CellButton before={<Icon28AddOutline />} onClick={() => onForm({ mode: 'add' })}>Добавить аккаунт</CellButton>
+					<CellButton before={<Icon28AddOutline />} onClick={() => onForm({ mode: 'add' })}>Добавить профиль</CellButton>
 					<CellButton
 						before={<Icon28MinusOutline />}
 						onClick={() => {
@@ -67,7 +67,7 @@ export function AccountsView({ reorder, onForm }) {
 								key={account.id}
 								className={reorderingClass}
 								draggable={reorder}
-								draggerLabel="Переместить аккаунт"
+								draggerLabel="Переместить профиль"
 								onDragFinish={({ from, to }) => manager.reorder(from, to)}
 								before={(
 									<Avatar

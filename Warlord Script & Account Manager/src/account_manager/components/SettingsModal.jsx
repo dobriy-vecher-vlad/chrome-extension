@@ -16,13 +16,13 @@ import { StorageView } from './StorageView.jsx';
 function accountsCount(n) {
 	const mod100 = n % 100;
 	const mod10 = n % 10;
-	const word = mod100 >= 11 && mod100 <= 14 ? 'аккаунтов' : mod10 === 1 ? 'аккаунт' : mod10 >= 2 && mod10 <= 4 ? 'аккаунта' : 'аккаунтов';
+	const word = mod100 >= 11 && mod100 <= 14 ? 'профилей' : mod10 === 1 ? 'профиль' : mod10 >= 2 && mod10 <= 4 ? 'профиля' : 'профилей';
 	return `${n} ${word}`;
 }
 
 const SECTIONS = [
-	{ name: 'general', title: 'Общие настройки', subtitle: 'Панель аккаунтов и подмена файла игры', icon: <Icon28SettingsOutline /> },
-	{ name: 'accounts', title: 'Аккаунты', subtitle: 'Список, порядок, добавление и правка', icon: <Icon28Users3Outline /> },
+	{ name: 'general', title: 'Общие настройки', subtitle: 'Панель профилей и подмена файла игры', icon: <Icon28SettingsOutline /> },
+	{ name: 'accounts', title: 'Профили', subtitle: 'Список, порядок, добавление и правка', icon: <Icon28Users3Outline /> },
 	{ name: 'storage', title: 'Хранилище', subtitle: 'Импорт, экспорт и очистка данных', icon: <Icon28FolderOutline /> },
 	{ name: 'appearance', title: 'Оформление', subtitle: 'Вид страницы игры и панели', icon: <Icon28PaletteOutline /> },
 	{ name: 'help', title: 'Справка', subtitle: 'Как работает расширение и что оно хранит', icon: <Icon28HelpCircleOutline /> },
@@ -123,7 +123,7 @@ export function SettingsModal({ modalProps, close, initial }) {
 					</Button>
 				)}
 			>
-				Аккаунты
+				Профили
 			</ModalPageHeader>
 		),
 		storage: <ModalPageHeader before={back}>Хранилище</ModalPageHeader>,

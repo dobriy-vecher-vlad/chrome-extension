@@ -37,7 +37,7 @@ const LAYER_STYLE = 'position: fixed; top: 0; left: 0; width: 0; height: 0; z-in
 // Верхний слой в <body> для подсказок, окон и уведомлений: внутри блоков страницы их перекрывали бы соседние элементы.
 // Возвращает { layerHost, layer } — хост в странице и элемент внутри его Shadow DOM, куда рисуется содержимое.
 export function createLayer(id) {
-	document.getElementById(id)?.remove(); // остатки прежней копии скрипта (расширение обновили при открытой странице)
+	// остатки прежней копии убирает main.jsx: по id тут нельзя, слой с тем же id может быть у другой копии расширения (shared/lib/copies.js)
 	const layerHost = document.createElement('div');
 	layerHost.id = id;
 	layerHost.style.cssText = LAYER_STYLE;

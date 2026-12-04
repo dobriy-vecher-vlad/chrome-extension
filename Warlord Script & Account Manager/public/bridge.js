@@ -2,9 +2,10 @@
 // расширение само, поэтому спрашивает через postMessage, а этот скрипт (он стоит на vk.ru, но отвечает только на странице
 // приложения, и только фрейму с адреса Helper) берёт данные у background.js и отвечает во фрейм.
 //
-// Запрос:  { type: 'warlord-helper-request', id, action: 'ping' | 'get' }
-// Ответ:   { type: 'warlord-extension-response', id, ok, version, accounts? }
-//   ping — только узнать, что расширение установлено; get — данные входа: { vk1: { login, password }, ... }
+// Запрос:  { type: 'warlord-helper-request', id, action: 'ping' | 'get' | 'saved' }
+// Ответ:   { type: 'warlord-extension-response', id, ok, version, accounts?, saved? }
+//   ping — только узнать, что расширение установлено; get — данные входа: { vk1: { login, password }, ... };
+//   saved — аккаунты панели Account Manager: [{ id, authKey, title, avatar, nick }] (avatar — номер игровой аватарки, 0 — ещё не известен)
 (() => {
 	if (window.__warlordBridge) return;
 	window.__warlordBridge = true;
@@ -47,6 +48,25 @@
 		};
 		if (data.action === 'ping') {
 			reply({ ok: true });
+			return;
+		}
+		// Аккаунты, сохранённые в панели Account Manager: только номер, ключ входа и подпись, без разделителей и лишних данных
+		if (data.action === 'saved') {
+			try {
+				chrome.storage.local.get('accounts', (stored) => {
+					if (chrome.runtime.lastError) {
+						reply({ ok: false });
+						return;
+					}
+					const list = Array.isArray(stored?.accounts) ? stored.accounts : [];
+					const saved = list
+						.filter((a) => a && !a.separator && a.id && /^[0-9a-f]{32}$/i.test(a.authKey || ''))
+						.map((a) => ({ id: String(a.id), authKey: a.authKey, title: a.label || a.name || `id${a.id}`, avatar: Number(a.aid) || 0, nick: typeof a.nick === 'string' ? a.nick : '' }));
+					reply({ ok: true, saved });
+				});
+			} catch {
+				reply({ ok: false });
+			}
 			return;
 		}
 		if (data.action !== 'get') return;

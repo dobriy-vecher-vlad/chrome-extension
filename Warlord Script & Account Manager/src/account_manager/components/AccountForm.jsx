@@ -147,7 +147,7 @@ export function AccountForm({ mode, accountId, standalone, onDone }) {
 			setServerError(result);
 			return;
 		}
-		notify(editing ? 'Изменения сохранены' : 'Аккаунт добавлен');
+		notify(editing ? 'Изменения сохранены' : 'Профиль добавлен');
 		onDone();
 	};
 
@@ -166,7 +166,7 @@ export function AccountForm({ mode, accountId, standalone, onDone }) {
 	return (
 		<>
 			<ModalPageHeader before={!standalone && <PanelHeaderBack label="Назад" onClick={cancel} />}>
-				{editing ? 'Настройки аккаунта' : 'Добавление аккаунта'}
+				{editing ? 'Настройки профиля' : 'Добавление профиля'}
 			</ModalPageHeader>
 			<form id={formId} autoComplete="off" onSubmit={submit}>
 				{!editing && (
@@ -210,7 +210,7 @@ export function AccountForm({ mode, accountId, standalone, onDone }) {
 					<FormItem
 						top="Игровой ключ (auth_key)"
 						htmlFor={keyInputId}
-						bottom={fieldNote('Ключ вашего аккаунта выдаёт сам ВКонтакте, менять его не нужно')}
+						bottom={fieldNote('Ключ вашего профиля выдаёт сам ВКонтакте, менять его не нужно')}
 					>
 						<Input
 							id={keyInputId}
@@ -227,7 +227,7 @@ export function AccountForm({ mode, accountId, standalone, onDone }) {
 				<FormItem
 					top="Название"
 					htmlFor={labelInputId}
-					bottom={fieldNote('Необязательно: если пусто, в списке показывается имя из ВК')}
+					bottom={fieldNote('Необязательно. Если пусто, в списке показывается имя из ВК')}
 				>
 					<Input
 						id={labelInputId}

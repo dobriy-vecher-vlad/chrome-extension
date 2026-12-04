@@ -1,7 +1,7 @@
 # Warlord Script: заглушка
 
 Замена старого расширения «Warlord Script» в Chrome Web Store. Вместо характеристик игрока на странице профиля `vk.ru`
-(и `vk.com`) показывает такой же по виду блок с макетом из заглушек и кнопкой «Обновить расширение», которая ведёт на
+показывает такой же по виду блок с макетом из заглушек и кнопкой «Обновить расширение», которая ведёт на
 [Warlord Script & Account Manager](https://chromewebstore.google.com/detail/warlord-script-account-ma/bjacddoljhbhgagfhbdacckecocnkilo).
 Без заголовка, версии, настроек и выбора сервера, без сети и без хранилища.
 
@@ -19,7 +19,7 @@ npm run build
 
 ## Устройство
 
-- `public/manifest.json` — манифест (один content script `content.js`, права на `vk.ru` и `vk.com` только через `matches`);
+- `public/manifest.json` — манифест (один content script `content.js`, права на `vk.ru` только через `matches`);
 - `src/main.jsx` — вставка блока первым в колонку профиля и слежение за страницей (ВК — SPA);
 - `src/Block.jsx` — сам блок (VKUI, тема и цвета берутся у страницы ВК);
 - `src/pageStyles.js`, `src/styles.css` — таблица стилей для Shadow DOM;

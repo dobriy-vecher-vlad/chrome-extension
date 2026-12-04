@@ -46,7 +46,7 @@ export function AccountRow({ account, current, loading, avatars = 'vk', names = 
 				</span>
 			</Tappable>
 			{showSettings && (
-				<Tappable className="WarlordAccountManagerPanel__settingsButton" hasHover={false} aria-label="Настройки аккаунта" onClick={() => onEdit(account)}>
+				<Tappable className="WarlordAccountManagerPanel__settingsButton" hasHover={false} aria-label="Настройки профиля" onClick={() => onEdit(account)}>
 					<Icon24Settings width={16} height={16} />
 				</Tappable>
 			)}

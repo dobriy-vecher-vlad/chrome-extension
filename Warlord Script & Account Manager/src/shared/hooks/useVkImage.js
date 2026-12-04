@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { send } from '../lib/messaging.js';
+import { IMAGE_CACHE_PREFIX } from '../lib/storageKeys.js';
 
 // Картинка из VK API (аватар сообщества, иконка приложения) для ссылок внизу панели.
 // Сохранённую показываем сразу, а свежую берём из API, когда известен токен.
@@ -13,7 +14,7 @@ const refreshed = new Set(); // ключи, которые уже обновил
 
 export function useVkImage(type, id, token) {
 	// отдельный ключ хранилища на каждую картинку: общий объект затирали бы друг у друга параллельные хуки
-	const cacheKey = `image:${type}:${id}`;
+	const cacheKey = `${IMAGE_CACHE_PREFIX}${type}:${id}`;
 	const [image, setImageState] = useState(() => memory.get(cacheKey) || '');
 	const setImage = (value) => {
 		memory.set(cacheKey, value);

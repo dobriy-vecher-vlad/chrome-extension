@@ -23,10 +23,10 @@ function Option({ title, description, checked, onChange, hidden }) {
 	);
 }
 
-// Ползунок с подписью значения: «Затемнение: 30%»
+// Ползунок с подписью значения: «Затемнение 30%»
 function Range({ title, unit, value, range, onChange }) {
 	return (
-		<FormItem top={`${title}: ${value}${unit}`}>
+		<FormItem top={`${title} ${value}${unit}`}>
 			<Slider min={range[0]} max={range[1]} step={1} value={value} onChange={onChange} />
 		</FormItem>
 	);
@@ -54,7 +54,7 @@ export function AppearanceView() {
 			setImage(await prepareBackgroundImage(file));
 			notify('Картинка фона сохранена');
 		} catch (error) {
-			notify(`Не удалось загрузить картинку: ${error.message || 'неизвестная ошибка'}`, 'error');
+			notify(`Не удалось загрузить картинку. ${error.message || 'Неизвестная ошибка'}`, 'error');
 		}
 	};
 
@@ -110,7 +110,7 @@ export function AppearanceView() {
 				onChange={setFreeMode}
 			/>
 			{/* заголовок и описание как у остальных пунктов с переключателем, под ними сам выбор */}
-			<SimpleCell className="WarlordAccountManagerAppearanceView__nameCell" multiline hasHover={false} hasActive={false} subtitle={fieldNote('Что написано в строке аккаунта. Без ника данные игры для списка не запрашиваются')}>
+			<SimpleCell className="WarlordAccountManagerAppearanceView__nameCell" multiline hasHover={false} hasActive={false} subtitle={fieldNote('Что написано в строке профиля. Без ника данные игры для списка не запрашиваются')}>
 				Имя в списке
 			</SimpleCell>
 			<FormItem className="WarlordAccountManagerAppearanceView__segment">
@@ -122,7 +122,7 @@ export function AppearanceView() {
 					onChange={(value) => update({ listNames: value })}
 				/>
 			</FormItem>
-			<SimpleCell className="WarlordAccountManagerAppearanceView__nameCell" multiline hasHover={false} hasActive={false} subtitle={fieldNote('Аватарка слева в строке аккаунта: фото из ВКонтакте или аватарка персонажа из игры. Если выключить, фото не запрашиваются')}>
+			<SimpleCell className="WarlordAccountManagerAppearanceView__nameCell" multiline hasHover={false} hasActive={false} subtitle={fieldNote('Аватарка слева в строке профиля, это фото из ВКонтакте или аватарка персонажа из игры. Если выключить, фото не запрашиваются')}>
 				Аватарка в списке
 			</SimpleCell>
 			<FormItem className="WarlordAccountManagerAppearanceView__segment">

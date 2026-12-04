@@ -39,8 +39,8 @@ export function GeneralView() {
 			/>
 			{panelHidden !== null && (
 				<SwitchRow
-					title="Панель аккаунтов на странице игры"
-					description="Список аккаунтов справа от игры и правки страницы игры"
+					title="Панель профилей на странице игры"
+					description="Список профилей справа от игры и правки страницы игры"
 					checked={!panelHidden}
 					onChange={(value) => {
 						setPanelHidden(!value);
@@ -48,6 +48,18 @@ export function GeneralView() {
 					}}
 				/>
 			)}
+			<SwitchRow
+				title="Закрепить WARLORD: База Знаний"
+				description="Группа первой в разделе сообществ левого меню ВКонтакте"
+				checked={settings.pinWiki}
+				onChange={(value) => change({ pinWiki: value })}
+			/>
+			<SwitchRow
+				title="Закрепить Warlord Helper"
+				description="Приложение первым в разделе приложений левого меню ВКонтакте"
+				checked={settings.pinHelper}
+				onChange={(value) => change({ pinHelper: value })}
+			/>
 		</>
 	);
 }
