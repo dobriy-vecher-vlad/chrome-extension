@@ -1,13 +1,15 @@
 import { XMLParser } from 'fast-xml-parser';
 import { HUB_URL } from '../../shared/lib/gameHub.js';
 import { send } from '../../shared/lib/messaging.js';
+import { STATUS_CACHE_KEY } from '../../shared/lib/storageKeys.js';
 import { VERSION } from './settings.js';
 import BOSSES from '../data/bosses.json';
 
 // Данные игрока для блока характеристик: запросы к серверам игры и разбор ответов.
 // Формат ответов и поля разбираются так же, как в исходном Warlord Script: от этого зависит всё, что показывает блок.
 
-export const STATUSES_URL = 'https://dobriy-vecher-vlad.github.io/warlord/wl_status.json';
+// Статусы раздаёт сервер Warlord Helper (правятся в его админке), браузер сверяет их по ETag при каждом запуске
+export const STATUSES_URL = 'https://warlord.na4u.ru/v2/statuses/wl';
 export const PATH_IMAGES = 'https://warlord.na4u.ru/media/images/';
 const BAD_NAME = 'Я - Клоун';
 const RATE_LIMIT_RETRIES = 10;
@@ -228,6 +230,17 @@ export class LoadError extends Error {
 	}
 }
 
+// Статусы с сервера; последний удачный ответ хранится, и если сервер не ответил (перезапуск при выкладке, сбой), блок работает на нём
+async function loadStatuses() {
+	const fresh = await getData(STATUSES_URL);
+	if (fresh && typeof fresh === 'object' && Array.isArray(fresh.statuses)) {
+		chrome.storage.local.set({ [STATUS_CACHE_KEY]: fresh }).catch(() => {});
+		return fresh;
+	}
+	const saved = await chrome.storage.local.get(STATUS_CACHE_KEY).catch(() => ({}));
+	return saved[STATUS_CACHE_KEY] ?? null;
+}
+
 export async function loadPlayer({ from, to, server: serverId, settings, onHint }) {
 	let otherServers = null;
 	const fail = (message) => { throw new LoadError(message, otherServers); };
@@ -236,12 +249,9 @@ export async function loadPlayer({ from, to, server: serverId, settings, onHint 
 	// Номер просматриваемого профиля (to) нельзя подменять номером того, кто смотрит: если ВК его не отдал, блок покажет
 	// характеристики самого зрителя вместо владельца профиля. Лучше ошибка, чем чужие данные.
 	if (!from || !to) fail('Ошибка при получении номера профиля');
-	// файл статусов (github.io) и список серверов (сервер игры) не зависят друг от друга: запрашиваем одновременно
+	// статусы (сервер Helper) и список серверов (сервер игры) не зависят друг от друга: запрашиваем одновременно
 	onHint('Получаем статусы и сервер');
-	let [status, hub] = await Promise.all([
-		getData(`${STATUSES_URL}?${+new Date()}`),
-		getData(`${HUB_URL}?api_uid=${to}&api_type=vk`),
-	]);
+	let [status, hub] = await Promise.all([loadStatuses(), getData(`${HUB_URL}?api_uid=${to}&api_type=vk`)]);
 	if (!status || typeof status !== 'object') fail('Ошибка при получении статусов');
 	if (status.statusBLOCK.includes(from)) fail('Для вас доступ к скрипту ограничен');
 	if (status.statuses[serverId - 1].statusINVISIBLE.includes(to) && from !== to && !status.statuses[serverId - 1].scriptADMIN.includes(from)) fail('Информация игрока скрыта');

@@ -24,8 +24,7 @@
 	"host_permissions": [
 		"https://vk.ru/*",
 		"https://api.vk.ru/*",
-		"https://*.geronimo.su/*",
-		"https://dobriy-vecher-vlad.github.io/*"
+		"https://*.geronimo.su/*"
 	],
 	"declarative_net_request": {
 		"rule_resources": [

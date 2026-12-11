@@ -468,7 +468,9 @@ async function gameAuthGet(sender) {
 }
 
 // Запросы к серверам игры (хаб, udata.php, game.php) и к файлу статусов игроков, только https и только свои адреса.
-const GAME_HOSTS = ['geronimo.su', 'dobriy-vecher-vlad.github.io'];
+// Сервер игры и статусы Warlord Script на сервере Helper. Статусы доступны без host_permissions: сервер отвечает с CORS,
+// а новое разрешение в manifest выключило бы расширение из каталога до согласия пользователя
+const GAME_HOSTS = ['geronimo.su', 'warlord.na4u.ru'];
 const isGameHost = (hostname) => GAME_HOSTS.some((host) => hostname === host || hostname.endsWith(`.${host}`));
 async function fetchGame({ url }) {
 	let parsed;

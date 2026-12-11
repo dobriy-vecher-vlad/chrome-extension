@@ -34,7 +34,7 @@ const ScriptProfileLoad = async(name, myID, uID) => {
 		}
 		if (name == ScriptName) {
 			script_body.firstChild.innerText = '\n\nПолучаем статусы игроков';
-			let status = await getData('json', `https://dobriy-vecher-vlad.github.io/warlord/dl_status.json?${uID}`);
+			let status = await getData('json', `https://warlord.na4u.ru/v2/statuses/dl?${uID}`);
 			if (!status) {
 				script_body.innerHTML = `<div class="script__text error__"><br><br>Ошибка при получении данных статусов</div>`;
 				return;

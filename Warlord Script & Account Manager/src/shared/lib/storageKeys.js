@@ -18,3 +18,6 @@ export const GAME_AUTH_KEY = 'gameAuth';
 export const GAME_AUTH_LIVE_KEY = 'gameAuthLive';
 // Удалённые в попапе аккаунты { сервер: «логин|пароль» } (chrome.storage.session): background не записывает их снова
 export const GAME_AUTH_IGNORED_KEY = 'gameAuthIgnored';
+
+// Последние полученные статусы Warlord Script (script/lib/playerApi.js): запасная копия, если сервер статусов не ответил
+export const STATUS_CACHE_KEY = 'statusCache';
