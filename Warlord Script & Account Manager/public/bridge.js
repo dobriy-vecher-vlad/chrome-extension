@@ -13,7 +13,7 @@
 	// Страница приложения: /app7787242 или /games/app7787242, у ссылок ВК бывает «_id профиля» после номера
 	const APP_PAGE = /^(?:\/games)?\/app7787242(?:_\d+)?(?:\/|$)/;
 	// Фрейм приложения Warlord Helper (страница vk.ru/app7787242 открывает его во фрейме): боевой адрес и локальная разработка на любом порту
-	const APP_ORIGIN = 'https://warlord-helper.website.yandexcloud.net';
+	const APP_ORIGIN = 'https://warlord.na4u.ru';
 	const DEV_ORIGIN = /^http:\/\/(?:localhost|127\.0\.0\.1):\d{2,5}$/;
 	const isAppOrigin = (origin) => origin === APP_ORIGIN || DEV_ORIGIN.test(origin);
 	const fromChildFrame = (source) => [...document.querySelectorAll('iframe')].some((frame) => frame.contentWindow === source);

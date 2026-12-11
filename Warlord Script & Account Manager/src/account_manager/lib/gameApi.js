@@ -70,7 +70,7 @@ async function findServer(vkId) {
 }
 
 // Игровая аватарка (aid из ответа сервера): те же картинки, что в Warlord Helper (bot/arena/avatar_<aid>.png)
-const PATH_IMAGES = 'https://warlord-helper.website.yandexcloud.net/media/images/';
+const PATH_IMAGES = 'https://warlord.na4u.ru/media/images/';
 export const gameAvatarUrl = (aid) => (aid ? `${PATH_IMAGES}bot/arena/avatar_${aid}.png` : undefined);
 
 // Игрок из ответа сервера (<u .../>) в виде { nick, avatar, lvl, dmg, hp }

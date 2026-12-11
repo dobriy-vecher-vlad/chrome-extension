@@ -8,7 +8,7 @@ import BOSSES from '../data/bosses.json';
 // Формат ответов и поля разбираются так же, как в исходном Warlord Script: от этого зависит всё, что показывает блок.
 
 export const STATUSES_URL = 'https://dobriy-vecher-vlad.github.io/warlord/wl_status.json';
-export const PATH_IMAGES = 'https://warlord-helper.website.yandexcloud.net/media/images/';
+export const PATH_IMAGES = 'https://warlord.na4u.ru/media/images/';
 const BAD_NAME = 'Я - Клоун';
 const RATE_LIMIT_RETRIES = 10;
 

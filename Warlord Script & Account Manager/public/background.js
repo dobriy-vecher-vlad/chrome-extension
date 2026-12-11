@@ -176,7 +176,7 @@ chrome.webNavigation.onCommitted.addListener(({ tabId, frameId }) => {
 // Клиент игры грузится с разных адресов (на ВК с geronimo.su, на Яндексе, OK и VK Play с адресов площадок), поэтому источник
 // запроса не сверяем с «белым» списком, а исключаем только известные чужие: Warlord Helper (адрес его фрейма), мини-приложения ВК,
 // страницу на GitHub Pages и локальную разработку. Запросы самого расширения идут без вкладки (tabId < 0).
-const NOT_GAME_INITIATORS = ['warlord-helper.website.yandexcloud.net', 'vk-apps.com', 'github.io', 'localhost', '127.0.0.1'];
+const NOT_GAME_INITIATORS = ['warlord.na4u.ru','vk-apps.com', 'github.io', 'localhost', '127.0.0.1'];
 chrome.webRequest.onBeforeRequest.addListener((details) => {
 	if (details.tabId < 0) return;
 	try {
