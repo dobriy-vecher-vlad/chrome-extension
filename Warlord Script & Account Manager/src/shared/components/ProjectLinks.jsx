@@ -5,7 +5,7 @@ import { GROUP, HELPER } from '../lib/projectLinks.js';
 
 // Ссылки на сообщество и приложение проекта: последние пункты меню окна настроек.
 // Аватар сообщества и иконка приложения берутся из VK API; пока их нет, показываем общие значки.
-// token — токен для VK API (он есть только на странице игры; без него показываем то, что сохранено ранее).
+// token — токен для VK API (он есть только на странице игры; без него картинки берутся через API самой страницы ВК).
 export function ProjectLinks({ token = '' }) {
 	const groupPhoto = useVkImage('vk-group', GROUP.screenName, token);
 	const helperIcon = useVkImage('vk-app', HELPER.appId, token);

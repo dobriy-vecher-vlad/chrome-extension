@@ -22,6 +22,12 @@
 	transform: none;
 }
 
+/* окна настроек: значки и аватарки слева от строк занимают одну ширину. VKUI (vkcom) даёт значку в before ещё 4px справа
+   сверх отступа самого before, а аватарке нет, и строки ссылок на группу и приложение съезжали относительно остальных */
+.vkuiModalPage__host .vkuiSimpleCell__before > .vkuiIcon {
+	padding-right: 0;
+}
+
 /* полоса прокрутки поверх содержимого (shared/lib/overlayScrollbar.js) и блок OverlayScroll (shared/components/OverlayScroll.jsx).
    Высоты блока берутся у внешнего элемента: он задаёт height, max-height или min-height, а область заполняет их */
 .WarlordOverlayScroll {

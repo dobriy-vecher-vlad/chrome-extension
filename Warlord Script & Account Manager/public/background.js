@@ -204,8 +204,8 @@ async function handle(message, sender) {
 		case 'script-ids': return scriptIds(sender);
 		case 'vk-wiki': return vkWiki(message, sender);
 		case 'vk-users': return vkUsers(message);
-		case 'vk-group': return vkGroup(message);
-		case 'vk-app': return vkApp(message);
+		case 'vk-group': return vkGroup(message, sender);
+		case 'vk-app': return vkApp(message, sender);
 		case 'fetch': return fetchGame(message);
 		case 'game-auth-get': return gameAuthGet(sender);
 		default: return { ok: false, error: 'unknown message' };
@@ -362,8 +362,9 @@ async function vkUsers({ ids, token, photos = true }) {
 	return users.length || !missing.length ? { ok: true, users } : { ok: false, error: 'vk api error' };
 }
 
-// Картинка сообщества или приложения (для ссылок внизу панели): kind и id дают ключ кэша, load достаёт { name, image } из ВК
-async function vkImage(kind, id, token, load) {
+// Картинка сообщества или приложения (для ссылок внизу окон настроек): kind и id дают ключ кэша, load достаёт { name, image } из ВК.
+// viaPage — без токена можно спросить API самой страницы ВК (см. pageApi)
+async function vkImage(kind, id, token, load, viaPage = false) {
 	const key = `${kind}:${id}`;
 	const entry = (await readVkCache()).images[key];
 	const age = entry ? Date.now() - entry.t : Infinity;
@@ -371,12 +372,15 @@ async function vkImage(kind, id, token, load) {
 		return entry.failed ? { ok: false, error: 'vk api error' } : { ok: true, name: entry.name, image: entry.image };
 	}
 	const stale = entry && !entry.failed ? { ok: true, name: entry.name, image: entry.image } : { ok: false, error: 'vk api error' };
-	if (!token) return stale;
+	if (!token && !viaPage) return stale;
 	try {
 		const value = await shared(key, load);
 		await updateVkCache((cache) => { cache.images[key] = { ...value, t: Date.now() }; });
 		return { ok: true, ...value };
 	} catch {
+		// Неудача через API страницы ничего не откладывает: иначе она на 10 минут закрыла бы и запрос с токеном, который у панели
+		// аккаунтов появляется чуть позже. Повторы без токена сдерживает сам хук (useVkImage, 10 минут на ключ)
+		if (!token) return stale;
 		// пауза ВК или сбой: устаревшую картинку отдаём, а сам запрос откладываем, чтобы не повторять его при каждом открытии окна
 		// устаревшая картинка остаётся, но свежей считается только FAILED_IMAGE_TTL
 		await updateVkCache((cache) => { cache.images[key] = stale.ok ? { ...entry, t: Date.now() - IMAGE_TTL + FAILED_IMAGE_TTL } : { t: Date.now(), failed: true }; }).catch(() => {});
@@ -384,27 +388,53 @@ async function vkImage(kind, id, token, load) {
 	}
 }
 
-// Аватар сообщества (для ссылки на группу в панели)
-async function vkGroup({ id: screenName, token }) {
+// Токен ВК есть только у панели аккаунтов на странице игры. Без него (окно настроек Warlord Script на профиле) картинку
+// спрашиваем у API самой страницы ВК (window.vkApi, как его вызывает сама страница, тем же способом закрепление в меню берёт
+// аватарку группы) в мире страницы вкладки, откуда пришёл запрос. Ответ кэшируется так же, как ответ api.vk.ru.
+// Если API страницы нет (ВК его переименовал), остаётся сохранённая картинка или общий значок.
+async function pageApi(sender, method, params) {
+	const [{ result }] = await chrome.scripting.executeScript({
+		target: { tabId: sender.tab.id },
+		world: 'MAIN',
+		args: [method, params],
+		func: async (name, args) => {
+			if (typeof window.vkApi?.api !== 'function') return { error: 'no api' };
+			try {
+				return { response: await window.vkApi.api(name, args) };
+			} catch {
+				return { error: 'api error' };
+			}
+		},
+	});
+	if (!result || result.error) throw new VkError(result?.error || 'empty');
+	return result.response;
+}
+
+// Аватар сообщества (для ссылки на группу в окнах настроек)
+async function vkGroup({ id: screenName, token }, sender) {
 	if (!/^[\w.]{2,64}$/.test(String(screenName))) return { ok: false, error: 'bad params' };
 	return vkImage('group', screenName, token, async () => {
-		const response = await vkRequest('groups.getById', { group_id: screenName, access_token: token });
+		const response = token
+			? await vkRequest('groups.getById', { group_id: screenName, access_token: token })
+			: await pageApi(sender, 'groups.getById', { group_ids: screenName });
 		// в зависимости от версии API ответ — массив или объект с полем groups
 		const group = Array.isArray(response) ? response[0] : response?.groups?.[0];
 		if (!group) throw new VkError('empty');
 		return { name: group.name, image: group.photo_100 };
-	});
+	}, isVkSender(sender));
 }
 
 // Иконка приложения: apps.get отдаёт её в полях icon_75, icon_139, icon_150, icon_278
-async function vkApp({ id, token }) {
+async function vkApp({ id, token }, sender) {
 	if (!isId(id)) return { ok: false, error: 'bad params' };
 	return vkImage('app', id, token, async () => {
-		const response = await vkRequest('apps.get', { app_id: id, access_token: token });
+		const response = token
+			? await vkRequest('apps.get', { app_id: id, access_token: token })
+			: await pageApi(sender, 'apps.get', { app_id: id });
 		const app = response?.items?.[0];
 		if (!app) throw new VkError('empty');
 		return { name: app.title, image: app.icon_139 || app.icon_150 || app.icon_75 };
-	});
+	}, isVkSender(sender));
 }
 
 // Warlord Script (script.js) тяжёлый, поэтому в страницы ВК он не вставляется заранее: лёгкий probe.js следит

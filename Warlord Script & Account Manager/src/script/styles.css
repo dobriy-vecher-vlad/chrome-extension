@@ -79,20 +79,38 @@
 	position: relative;
 	overflow: hidden;
 	min-height: 220px;
-	border-radius: var(--vkui--size_border_radius_paper--regular, 12px);
+	/* скругления снимает стык с блоком соседнего расширения (переменные --warlord-join-* задаёт стиль страницы, см. lib/join.js) */
+	--warlord-script-radius: var(--vkui--size_border_radius_paper--regular, 12px);
+	border-radius: var(--warlord-join-top-radius, var(--warlord-script-radius)) var(--warlord-join-top-radius, var(--warlord-script-radius))
+		var(--warlord-join-bottom-radius, var(--warlord-script-radius)) var(--warlord-join-bottom-radius, var(--warlord-script-radius));
 	background-color: var(--vkui--color_background_content);
 }
 /* обводка, как у остальных блоков страницы (там же свой ::before с тем же box-shadow) */
 .WarlordScript .vkuiAppRoot__host::after {
 	content: '';
 	position: absolute;
-	top: 0;
+	/* у стыка с соседним блоком край обводки уходит за границу блока и обрезается: вместо него разделитель */
+	top: var(--warlord-join-top-edge, 0);
+	bottom: var(--warlord-join-bottom-edge, 0);
 	left: 0;
-	width: 100%;
-	height: 100%;
+	right: 0;
 	pointer-events: none;
 	border-radius: inherit;
 	box-shadow: inset 0 0 0 var(--vkui--size_border--regular) var(--vkui--color_separator_primary);
+	z-index: 100;
+}
+/* разделитель со стыком сверху: блок соседнего расширения над этим, как разделитель между группами страницы ВК
+   (внутренний отступ группы и отступ разделителя, в сумме 20px с каждой стороны) */
+.WarlordScript .vkuiAppRoot__host::before {
+	content: '';
+	display: var(--warlord-join-separator, none);
+	position: absolute;
+	top: 0;
+	left: 20px;
+	right: 20px;
+	height: var(--vkui--size_border--regular, 1px);
+	pointer-events: none;
+	background-color: var(--vkui--color_separator_primary);
 	z-index: 100;
 }
 
@@ -428,7 +446,8 @@
 	align-items: stretch;
 	flex-wrap: nowrap;
 	position: relative;
-	margin: 12px 16px;
+	/* сверху отступ только после галереи баннеров: под шапкой его даёт сама шапка */
+	margin: 0 16px 12px;
 	padding: 0;
 	overflow: hidden;
 	border-radius: 10px;
@@ -487,6 +506,9 @@
 }
 .WarlordScriptAnnouncementList .vkuiNotice__after {
 	color: var(--warlord-script-muted);
+}
+.WarlordScriptStatusGallery + .WarlordScriptAnnouncementList {
+	margin-top: 12px;
 }
 .WarlordScriptStatusGallery {
 	margin: 0;

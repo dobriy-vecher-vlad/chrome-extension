@@ -3,6 +3,7 @@ import { watchDom } from '../shared/lib/domObserver.js';
 import { ScriptBlock } from './components/ScriptBlock.jsx';
 import { createLayer, getStyles, readTokens } from './lib/pageHost.js';
 import { reportError } from '../shared/components/ErrorBoundary.jsx';
+import { JOIN_ATTR, joinStyle } from './lib/join.js';
 import { hideOlder, isOwn, mark, yields } from '../shared/lib/copies.js';
 
 // Warlord Script: блок характеристик игрока на странице профиля vk.ru. Скрипт подставляет background, когда probe.js увидел профиль.
@@ -16,6 +17,7 @@ const COPIES = `#${HOST_ID}, #${LAYER_ID}`;
 const findColumn = () => document.querySelector('#page_body .Profile__column');
 
 let instance = null; // { host, layerHost, root, column, path }
+let join = null; // стиль стыка с блоками соседних расширений (см. lib/join.js)
 let older = null; // стиль, прячущий блоки младших копий расширения (см. shared/lib/copies.js)
 
 function unmount() {
@@ -32,6 +34,7 @@ function mount(column) {
 
 	const host = mark(document.createElement('div'));
 	host.id = HOST_ID;
+	host.setAttribute(JOIN_ATTR, '');
 	const shadow = host.attachShadow({ mode: 'open' });
 	shadow.adoptedStyleSheets = [getStyles().sheet];
 	const container = document.createElement('div');
@@ -62,6 +65,8 @@ function syncUnsafe() {
 		unmount();
 		older?.remove();
 		older = null;
+		join?.remove();
+		join = null;
 		return;
 	}
 	const column = findColumn();
@@ -69,6 +74,8 @@ function syncUnsafe() {
 		unmount();
 		return;
 	}
+	if (join) join.ensure();
+	else join = joinStyle(HOST_ID);
 	if (older) older.ensure();
 	else older = hideOlder('script', [`#${HOST_ID}`, `#${LAYER_ID}`]);
 	if (instance && instance.host.isConnected && instance.column === column && instance.path === location.pathname) {
