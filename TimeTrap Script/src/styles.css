@@ -1,0 +1,1030 @@
+/* Стили общих компонентов (shared/components). Подключаются к таблице стилей каждой части расширения */
+
+/* тосты: справа снизу, выше окна (1000) и подтверждения (1050) */
+.TimeTrapScriptToastList {
+	position: fixed;
+	right: 12px;
+	bottom: 12px;
+	z-index: 1100;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	pointer-events: none;
+}
+.TimeTrapScriptToast {
+	pointer-events: auto;
+	opacity: 0;
+	transform: translateX(24px);
+	transition: opacity .25s cubic-bezier(.3, .3, .5, 1), transform .25s cubic-bezier(.3, .3, .5, 1);
+}
+.TimeTrapScriptToast--shown {
+	opacity: 1;
+	transform: none;
+}
+
+/* окна настроек: значки и аватарки слева от строк занимают одну ширину. VKUI (vkcom) даёт значку в before ещё 4px справа
+   сверх отступа самого before, а аватарке нет, и строки ссылок на группу и приложение съезжали относительно остальных */
+.vkuiModalPage__host .vkuiSimpleCell__before > .vkuiIcon {
+	padding-right: 0;
+}
+
+/* полоса прокрутки поверх содержимого (lib/overlayScrollbar.js) и блок OverlayScroll (components/OverlayScroll.jsx).
+   Высоты блока берутся у внешнего элемента: он задаёт height, max-height или min-height, а область заполняет их */
+.TimeTrapScriptOverlayScroll {
+	position: relative;
+}
+.TimeTrapScriptOverlayScroll__viewport {
+	position: relative;
+	height: inherit;
+	min-height: inherit;
+	max-height: inherit;
+}
+/* прокручиваемый элемент с нашей полосой: родная скрыта, прокрутка остаётся родной */
+.TimeTrapScriptOverlayScroll__native {
+	overflow-x: hidden;
+	overflow-y: auto;
+	scrollbar-width: none;
+}
+.TimeTrapScriptOverlayScroll__native::-webkit-scrollbar {
+	display: none;
+}
+.TimeTrapScriptOverlayScroll__native--locked {
+	overflow: hidden;
+}
+/* Полоса лежит поверх правого края и не занимает места, её место (top, left, height) ставит скрипт; для указателя прозрачна: колесо и
+   касания идут в область, а мышью ползунок берётся по координатам. Цвет — цвет текста темы с прозрачностью, поэтому светлая и
+   тёмная темы не требуют правил */
+.TimeTrapScriptOverlayScroll__track {
+	position: absolute;
+	z-index: 3;
+	display: none;
+	width: 6px;
+	pointer-events: none;
+	color: var(--vkui--color_text_primary, #000);
+}
+.TimeTrapScriptOverlayScroll__track[data-visible='true'] {
+	display: block;
+}
+.TimeTrapScriptOverlayScroll__thumb {
+	position: absolute;
+	top: 0;
+	right: 0;
+	width: 6px;
+	border-radius: 10px;
+	background-color: currentColor;
+	opacity: .28;
+	will-change: transform;
+}
+.TimeTrapScriptOverlayScroll__track[data-hover='true'] .TimeTrapScriptOverlayScroll__thumb,
+.TimeTrapScriptOverlayScroll__track[data-dragging='true'] .TimeTrapScriptOverlayScroll__thumb {
+	opacity: .56;
+}
+/* Содержимое под ползунком размывается, как в Warlord Helper: на плотных списках полоса не сливается с текстом. Прозрачность тут идёт
+   цветом, а не opacity (opacity гасила бы и размытие), поэтому только там, где есть color-mix; в остальных браузерах прежний вид */
+@supports (background-color: color-mix(in srgb, red 28%, transparent)) {
+	.TimeTrapScriptOverlayScroll__thumb {
+		opacity: 1;
+		background-color: color-mix(in srgb, currentColor 28%, transparent);
+		-webkit-backdrop-filter: blur(4px);
+		backdrop-filter: blur(4px);
+	}
+	.TimeTrapScriptOverlayScroll__track[data-hover='true'] .TimeTrapScriptOverlayScroll__thumb,
+	.TimeTrapScriptOverlayScroll__track[data-dragging='true'] .TimeTrapScriptOverlayScroll__thumb {
+		background-color: color-mix(in srgb, currentColor 56%, transparent);
+	}
+}
+/* Браузер сам двигает ползунок вместе с прокруткой (animation-timeline ставит скрипт): оба на компоновщике в одном кадре.
+   Путь ползунка --timetrap-script-overlay-scroll-room и его высоту ставит скрипт */
+@keyframes timetrap-script-overlay-scroll-follow {
+	from {
+		transform: translate3d(0, 0, 0);
+	}
+	to {
+		transform: translate3d(0, var(--timetrap-script-overlay-scroll-room, 0px), 0);
+	}
+}
+/* Блок характеристик игрока на странице профиля ВК. Живёт в Shadow DOM, цвета и размеры берёт
+   у страницы ВК (--vkui--color_* и др. наследуются через границу Shadow DOM), а компоненты рисует VKUI. */
+
+/* сброс унаследованного от страницы */
+:host {
+	all: initial;
+	display: block;
+}
+/* блок на странице профиля: во всю ширину колонки */
+:host(#timetrap-script-host) {
+	width: 100%;
+	/* нижний отступ как у остальных блоков страницы */
+	margin-bottom: var(--page-block-offset, 15px);
+}
+/* VKUI в режиме embedded красит обёртку своим фоном страницы; фон блока задаёт сам блок */
+.TimeTrapScript.vkui__root {
+	background: transparent;
+}
+
+.TimeTrapScript,
+.TimeTrapScriptLayer {
+	--timetrap-script-system-orange: rgb(255, 149, 0);
+	--timetrap-script-skeleton-background: rgba(174, 183, 194, .12);
+	--timetrap-script-skeleton-shimmer: rgba(174, 183, 194, .12);
+	--timetrap-script-icon: var(--vkui--color_icon_secondary);
+	--timetrap-script-icon-secondary: var(--vkui--color_icon_secondary);
+	--timetrap-script-chevron: var(--vkui--color_icon_secondary);
+	--timetrap-script-muted: var(--vkui--color_text_secondary);
+	--timetrap-script-announcement-subtitle: var(--vkui--color_text_secondary);
+	/* подсветка при наведении и нажатии, как у исходного расширения */
+	--vkui--color_transparent--hover: rgba(0, 0, 0, .04);
+	--vkui--color_transparent--active: rgba(0, 0, 0, .08);
+	/* базовый отступ как у исходного расширения (у VKUI 8 по умолчанию 16 px) */
+	--vkui--size_base_padding_horizontal--regular: 12px;
+	color: var(--vkui--color_text_primary);
+	font-family: var(--vkui--font_family_base, -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', arial, sans-serif);
+	font-size: 13px;
+	line-height: 16px;
+}
+.TimeTrapScript--dark,
+.TimeTrapScriptLayer--dark {
+	--timetrap-script-system-orange: rgb(255, 159, 10);
+	--timetrap-script-icon: #828282;
+	--timetrap-script-icon-secondary: #939393;
+	--timetrap-script-chevron: #939393;
+	--timetrap-script-muted: #656565;
+	--timetrap-script-announcement-subtitle: #939393;
+	--vkui--color_transparent--hover: rgba(255, 255, 255, .08);
+	--vkui--color_transparent--active: rgba(255, 255, 255, .12);
+	--timetrap-script-skeleton-background: rgba(93, 95, 97, .12);
+	--timetrap-script-skeleton-shimmer: rgba(93, 95, 97, .12);
+}
+.TimeTrapScript *,
+.TimeTrapScript *::before,
+.TimeTrapScript *::after,
+.TimeTrapScriptLayer *,
+.TimeTrapScriptLayer *::before,
+.TimeTrapScriptLayer *::after {
+	box-sizing: border-box;
+}
+.TimeTrapScript *::-webkit-scrollbar,
+.TimeTrapScriptLayer *::-webkit-scrollbar {
+	width: 6px;
+}
+.TimeTrapScript *::-webkit-scrollbar-thumb:vertical,
+.TimeTrapScriptLayer *::-webkit-scrollbar-thumb:vertical {
+	border-radius: 12px;
+	background-color: rgba(0, 0, 0, .28);
+}
+.TimeTrapScript--dark *::-webkit-scrollbar-thumb:vertical {
+	background-color: rgba(255, 255, 255, .28);
+}
+.TimeTrapScript *::-webkit-scrollbar-track {
+	background: transparent;
+}
+
+/* сам блок: как карточки страницы ВК */
+.TimeTrapScript .vkuiAppRoot__host {
+	position: relative;
+	overflow: hidden;
+	min-height: 220px;
+	/* скругления снимает стык с блоком соседнего расширения (переменные --warlord-join-* задаёт стиль страницы, см. lib/join.js) */
+	--timetrap-script-radius: var(--vkui--size_border_radius_paper--regular, 12px);
+	border-radius: var(--warlord-join-top-radius, var(--timetrap-script-radius)) var(--warlord-join-top-radius, var(--timetrap-script-radius))
+		var(--warlord-join-bottom-radius, var(--timetrap-script-radius)) var(--warlord-join-bottom-radius, var(--timetrap-script-radius));
+	background-color: var(--vkui--color_background_content);
+}
+/* обводка, как у остальных блоков страницы (там же свой ::before с тем же box-shadow) */
+.TimeTrapScript .vkuiAppRoot__host::after {
+	content: '';
+	position: absolute;
+	/* у стыка с соседним блоком край обводки уходит за границу блока и обрезается: вместо него разделитель */
+	top: var(--warlord-join-top-edge, 0);
+	bottom: var(--warlord-join-bottom-edge, 0);
+	left: 0;
+	right: 0;
+	pointer-events: none;
+	border-radius: inherit;
+	box-shadow: inset 0 0 0 var(--vkui--size_border--regular) var(--vkui--color_separator_primary);
+	z-index: 100;
+}
+/* разделитель со стыком сверху: блок соседнего расширения над этим, как разделитель между группами страницы ВК
+   (внутренний отступ группы и отступ разделителя, в сумме 20px с каждой стороны) */
+.TimeTrapScript .vkuiAppRoot__host::before {
+	content: '';
+	display: var(--warlord-join-separator, none);
+	position: absolute;
+	top: 0;
+	left: 20px;
+	right: 20px;
+	height: var(--vkui--size_border--regular, 1px);
+	pointer-events: none;
+	background-color: var(--vkui--color_separator_primary);
+	z-index: 100;
+}
+
+/* шапка: заголовок слева, кнопки справа. Размеры сняты с живого исходного расширения: шапка 58 px, заголовок 44 px,
+   кнопка 32×32 */
+.TimeTrapScriptHeader__row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 6px;
+}
+.TimeTrapScriptHeader__actions {
+	display: flex;
+	flex: none;
+	align-items: flex-start;
+	height: 34px;
+	margin: 6px;
+}
+.TimeTrapScriptHeader__actions .vkuiIconButton__host {
+	height: 32px;
+	color: var(--timetrap-script-icon-secondary);
+}
+.TimeTrapScriptTabs {
+	display: flex;
+	flex: 0 1 auto;
+	min-width: 0;
+	overflow: hidden;
+}
+.TimeTrapScriptTabs__version {
+	font-size: 13px;
+	font-weight: 500;
+	line-height: 16px;
+	color: var(--timetrap-script-muted);
+}
+/* заголовок: название и версия */
+.TimeTrapScriptTitle {
+	align-items: center;
+	gap: 6px;
+	padding: 10px 16px;
+}
+.TimeTrapScriptTitle__name {
+	color: var(--vkui--color_text_primary);
+	font-size: 15px;
+	font-weight: 500;
+	line-height: 20px;
+}
+/* аватары «приложения»: квадрат со скруглением, как в исходном расширении */
+.TimeTrapScriptAppAvatar,
+.TimeTrapScriptAppAvatar img {
+	border-radius: 8px !important;
+}
+
+/* строки VKUI внутри блока: высота 56 px, подпись 12 px, как в исходном расширении */
+.TimeTrapScript .vkuiSimpleCell__host {
+	min-height: 56px;
+	border-radius: unset;
+}
+.TimeTrapScript .vkuiSimpleCell__subtitle {
+	font-size: 12px;
+	line-height: 14px;
+}
+.TimeTrapScript .vkuiSimpleCell__before {
+	margin: 0 0 0 4px;
+}
+.TimeTrapScript .TimeTrapScriptSection__summary.vkuiSimpleCell__host {
+	user-select: none;
+	cursor: pointer;
+}
+.TimeTrapScript .vkuiSimpleCell__after .vkuiIconButton__host:last-child {
+	margin-right: unset;
+	pointer-events: none;
+	user-select: none;
+	color: var(--timetrap-script-chevron);
+}
+.TimeTrapScript .vkuiSimpleCell__after .vkuiIconButton__host svg {
+	transform: rotate(0deg);
+}
+.TimeTrapScript .TimeTrapScriptSection--open > .TimeTrapScriptSection__summary .vkuiIconButton__host {
+	color: var(--vkui--color_icon_accent);
+}
+.TimeTrapScript .TimeTrapScriptSection--open > .TimeTrapScriptSection__summary .vkuiIconButton__host svg {
+	transform: rotate(180deg);
+}
+.TimeTrapScript .vkuiSimpleCell__host:not(.TimeTrapScriptPlayerTable__row) .vkuiAvatar__host,
+.TimeTrapScriptLayer .vkuiSimpleCell__host:not(.TimeTrapScriptPlayerTable__row) .vkuiAvatar__host {
+	background-color: transparent;
+}
+.TimeTrapScript .vkuiSimpleCell__host[class*='hasPointer'],
+.TimeTrapScript .vkuiTappable__host {
+	cursor: pointer;
+}
+.TimeTrapScript .TimeTrapScriptStatCard .vkuiTappable__host,
+.TimeTrapScript .TimeTrapScriptPlayerTable__row:not(a) {
+	cursor: default;
+}
+.TimeTrapScript .TimeTrapScriptSection__summary .vkuiAvatar__host {
+	background-color: transparent;
+	color: var(--timetrap-script-icon);
+}
+.TimeTrapScript .TimeTrapScriptSection--open > .TimeTrapScriptSection__summary .vkuiAvatar__host {
+	color: var(--vkui--color_icon_accent);
+}
+
+/* разделители между группами: с боковыми отступами (в исходном расширении правило .vkuiSeparator--padded) */
+.TimeTrapScript .vkuiSeparator__padded .vkuiSeparator__in {
+	margin-left: var(--vkui--size_base_padding_horizontal--regular, 16px);
+	margin-right: var(--vkui--size_base_padding_horizontal--regular, 16px);
+}
+.TimeTrapScriptSection__content {
+	padding: 12px 16px;
+}
+.TimeTrapScript .TimeTrapScriptSection--open {
+	background: var(--vkui--color_background_secondary);
+}
+.TimeTrapScript--dark .TimeTrapScriptSection--open {
+	background: #19191a;
+}
+/* закрытый раздел скрыт целиком: без анимации, недоступен с клавиатуры и читалкам */
+.TimeTrapScriptSection:not(.TimeTrapScriptSection--open) > .TimeTrapScriptSection__body {
+	display: none;
+}
+.TimeTrapScriptSection__content > * {
+	margin-top: 8px !important;
+	margin-bottom: 0 !important;
+}
+.TimeTrapScriptSection__content > *:first-child {
+	margin-top: 0 !important;
+}
+.TimeTrapScript .vkuiFooter__host + .vkuiSeparator__directionHorizontal {
+	width: 25%;
+	margin-left: auto;
+	margin-right: auto;
+}
+
+/* карточки с показателями: сетка из 1–4 столбцов (l, m, s, xs) */
+.TimeTrapScriptStatGrid {
+	display: grid;
+	gap: 8px;
+}
+.TimeTrapScriptStatGrid--columns4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.TimeTrapScriptStatGrid--columns3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.TimeTrapScriptStatGrid--columns2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.TimeTrapScriptStatGrid--columns1 { grid-template-columns: minmax(0, 1fr); }
+.TimeTrapScriptStatCard {
+	position: relative;
+	min-width: 0;
+	border-radius: 10px;
+	background-color: var(--vkui--color_background_content);
+}
+.TimeTrapScriptStatCard .vkuiSimpleCell__host,
+.TimeTrapScriptUserCard .vkuiSimpleCell__host {
+	cursor: default;
+}
+.TimeTrapScriptStatCard .vkuiSimpleCell__children,
+.TimeTrapScriptRichPopover .vkuiSimpleCell__children {
+	font-weight: 500 !important;
+}
+.TimeTrapScriptStatGrid--columns2 .vkuiSimpleCell__content,
+.TimeTrapScriptStatGrid--columns1 .vkuiSimpleCell__content {
+	display: flex;
+	justify-content: center;
+}
+.TimeTrapScriptStatGrid--columns1 .TimeTrapScriptStatCard__content {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+}
+/* VKUI 8 даёт значкам в after отступы (padding слева и справа), из-за чего подсказка встаёт не по центру значка.
+   У исходного расширения отступов у значков нет совсем: обнуляем padding и margin, элемент остаётся шириной в значок */
+.TimeTrapScript .vkuiSimpleCell__after > .vkuiIcon,
+.TimeTrapScriptLayer .vkuiSimpleCell__after > .vkuiIcon,
+.TimeTrapScript .vkuiSimpleCell__after > .vkuiIcon:last-child,
+.TimeTrapScriptLayer .vkuiSimpleCell__after > .vkuiIcon:last-child {
+	margin: 0;
+	padding: 0;
+}
+
+/* значки у значения (у номера профиля и лидера) уходят вправо поверх текста */
+.TimeTrapScriptStatCard .vkuiSimpleCell__host {
+	position: relative;
+}
+.TimeTrapScriptStatCard .vkuiSimpleCell__after {
+	display: flex;
+	align-items: center;
+	position: absolute;
+	top: 10px;
+	right: var(--vkui--size_base_padding_horizontal--regular, 16px);
+}
+.TimeTrapScriptStatCard .vkuiSimpleCell__after::after {
+	content: '';
+	top: -5px;
+	left: -20px;
+	right: 0;
+	bottom: -5px;
+	position: absolute;
+	background: linear-gradient(270deg, var(--vkui--color_background_content) 50%, transparent);
+	z-index: 1;
+}
+.TimeTrapScriptStatCard .vkuiSimpleCell__after svg {
+	position: relative;
+	z-index: 2;
+	width: 16px;
+	height: 16px;
+}
+.TimeTrapScript .vkuiSimpleCell__host svg[class*='flash'],
+.TimeTrapScriptLayer .vkuiSimpleCell__host svg[class*='flash'] {
+	color: var(--vkui--color_text_accent);
+}
+.TimeTrapScript .vkuiSimpleCell__host svg[class*='done'],
+.TimeTrapScriptLayer .vkuiSimpleCell__host svg[class*='done'] {
+	color: var(--vkui--color_text_positive);
+}
+.TimeTrapScript .vkuiSimpleCell__host svg[class*='cancel'],
+.TimeTrapScriptLayer .vkuiSimpleCell__host svg[class*='cancel'] {
+	color: var(--vkui--color_text_negative);
+}
+.TimeTrapScript .vkuiSimpleCell__after svg[class*='user'],
+.TimeTrapScript .vkuiSimpleCell__after svg[class*='crown'],
+.TimeTrapScript .TimeTrapScriptUserBadges svg[class*='user'],
+.TimeTrapScript .TimeTrapScriptUserBadges svg[class*='crown'],
+.TimeTrapScriptLayer .vkuiSimpleCell__after svg[class*='user'],
+.TimeTrapScriptLayer .vkuiSimpleCell__after svg[class*='crown'],
+.TimeTrapScriptLayer .TimeTrapScriptUserBadges svg[class*='user'],
+.TimeTrapScriptLayer .TimeTrapScriptUserBadges svg[class*='crown'] {
+	color: var(--timetrap-script-system-orange);
+}
+.TimeTrapScriptUserBadges {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+}
+
+/* таблицы игроков и событий */
+.TimeTrapScriptPlayerTable {
+	--timetrap-script-player-table-rows: 6;
+	/* прокручивает OverlayScroll: высоту он берёт у этого блока */
+	max-height: calc(32px * var(--timetrap-script-player-table-rows) + 8px * (var(--timetrap-script-player-table-rows) - 1));
+}
+.TimeTrapScriptPlayerTable__row.vkuiSimpleCell__host,
+.TimeTrapScriptPlayerTable__row {
+	padding: 0 var(--vkui--size_base_padding_horizontal--regular, 16px);
+	margin: 0;
+	min-height: unset;
+	text-decoration: unset !important;
+	border-radius: 10px !important;
+	overflow: hidden;
+	/* состав гильдии — десятки строк с аватарками: браузер не рисует и не раскладывает те, что вне окна прокрутки (высота строки 32px известна заранее) */
+	content-visibility: auto;
+	contain-intrinsic-size: auto 32px;
+}
+.TimeTrapScriptPlayerTable__row + .TimeTrapScriptPlayerTable__row {
+	margin-top: 8px;
+}
+.TimeTrapScriptPlayerTable__row .vkuiSimpleCell__middle,
+.TimeTrapScriptPlayerTable__row .vkuiSimpleCell__text {
+	padding: 0;
+	margin: 0;
+}
+.TimeTrapScriptPlayerTable__row .vkuiSimpleCell__children {
+	width: -webkit-fill-available;
+}
+.TimeTrapScriptPlayerTable__rowContent {
+	display: grid;
+	align-items: center;
+}
+.TimeTrapScriptPlayerTable__cell--index {
+	color: var(--vkui--color_text_secondary);
+}
+.TimeTrapScriptPlayerTable__cell {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.TimeTrapScriptPlayerTable__cell > span {
+	text-overflow: ellipsis;
+	overflow: hidden;
+	font-weight: normal;
+	font-size: 13px;
+	line-height: 20px;
+}
+.TimeTrapScriptPlayerTable__cellIcons {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	color: var(--vkui--color_text_secondary);
+}
+.TimeTrapScriptPlayerTable__cellIcons svg {
+	width: 16px;
+	height: 16px;
+}
+
+/* заглушка и скелетон */
+.TimeTrapScript .vkuiPlaceholder__host {
+	position: relative;
+}
+.TimeTrapScript .vkuiPlaceholder__icon {
+	margin-bottom: 6px;
+}
+.TimeTrapScriptSkeleton {
+	position: relative;
+	flex-shrink: 0;
+	overflow: hidden;
+	transform: translate3d(0, 0, 0);
+	border-radius: 10px;
+	background-color: var(--timetrap-script-skeleton-background);
+}
+.TimeTrapScriptSkeleton::after {
+	content: '';
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 100%;
+	height: 100%;
+	background-image: linear-gradient(90deg, transparent 0%, var(--timetrap-script-skeleton-shimmer) 50%, transparent 100%);
+	transform: translateX(-100%);
+	animation: timetrap-script-skeleton-shimmer 1.2s ease 0s infinite;
+}
+@keyframes timetrap-script-skeleton-shimmer {
+	to {
+		transform: translateX(100%);
+	}
+}
+
+/* объявления и баннеры (компоненты VKUI) */
+.TimeTrapScriptAnnouncementList {
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	flex-wrap: nowrap;
+	position: relative;
+	/* сверху отступ только после галереи баннеров: под шапкой его даёт сама шапка */
+	margin: 0 16px 12px;
+	padding: 0;
+	overflow: hidden;
+	border-radius: 10px;
+	background-color: var(--vkui--color_background_secondary);
+}
+/* на сером фоне объявлений обычный цвет разделителя почти не виден: берём полупрозрачный, он ярче */
+.TimeTrapScriptAnnouncementList .vkuiSeparator__in {
+	background: var(--vkui--color_separator_primary_alpha);
+}
+.TimeTrapScriptAnnouncementList::before {
+	content: '';
+	display: block;
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 100%;
+	height: 100%;
+	border: var(--vkui--size_border--regular) solid var(--vkui--color_image_border_alpha);
+	border-radius: inherit;
+	pointer-events: none;
+	z-index: 2;
+}
+.TimeTrapScriptAnnouncementList > * {
+	display: block;
+	text-decoration: none;
+}
+.TimeTrapScriptAnnouncementList .vkuiNotice__host {
+	margin: 0;
+	padding: 12px 12px 12px 16px;
+	border-radius: 0;
+	background-color: transparent;
+}
+.TimeTrapScriptAnnouncementList > *:first-child .vkuiNotice__host {
+	border-radius: 10px 10px 0 0;
+}
+.TimeTrapScriptAnnouncementList > *:last-child .vkuiNotice__host {
+	border-radius: 0 0 10px 10px;
+}
+.TimeTrapScriptAnnouncementList .vkuiNotice__host::before,
+.TimeTrapScriptStatusGallery .vkuiNotice__host::before {
+	display: none;
+}
+.TimeTrapScriptAnnouncementList .vkuiNotice__content > :first-child,
+.TimeTrapScriptStatusGallery .vkuiNotice__content > :first-child {
+	font-size: 15px;
+	line-height: 20px;
+	font-weight: 500;
+}
+.TimeTrapScriptAnnouncementList .vkuiNotice__subtitle,
+.TimeTrapScriptStatusGallery .vkuiNotice__subtitle {
+	margin-top: 2px;
+	font-size: 13px;
+	line-height: 16px;
+	opacity: 1;
+	color: var(--timetrap-script-announcement-subtitle);
+}
+.TimeTrapScriptAnnouncementList .vkuiNotice__after {
+	color: var(--timetrap-script-muted);
+}
+.TimeTrapScriptStatusGallery + .TimeTrapScriptAnnouncementList {
+	margin-top: 12px;
+}
+.TimeTrapScriptStatusGallery {
+	margin: 0;
+	padding: 0;
+	background: var(--vkui--color_background_secondary);
+}
+.TimeTrapScript--dark .TimeTrapScriptStatusGallery {
+	background: #19191a;
+}
+.TimeTrapScriptStatusGallery .vkuiCarouselBase__layer {
+	min-height: fit-content;
+}
+.TimeTrapScriptStatusGallery .vkuiCarouselBase__slide > * {
+	display: block;
+	text-decoration: none;
+}
+.TimeTrapScriptStatusGallery .vkuiNotice__host {
+	margin: 0;
+	padding: 12px 16px;
+	border-radius: 0;
+}
+.TimeTrapScriptStatusGallery .vkuiNotice__content > * {
+	text-align: center;
+}
+
+/* подсказки: широкая белая с карточкой игрока или набега */
+.TimeTrapScriptRichPopover {
+	overflow: hidden;
+	border-radius: 10px;
+	--vkui--gradient_tint: hsla(0,0%,98%,0) 0%,hsla(0,0%,98%,.036) 13%,hsla(0,0%,98%,.15) 27%,hsla(0,0%,98%,.79) 68%,hsla(0,0%,98%,.95) 84%,#f9f9f9 100%;
+	--vkui--colors_scheme: light;
+	--vkui--color_background_accent: #2688eb;
+	--vkui--color_background_accent--hover: #2483e4;
+	--vkui--color_background_accent--active: #237edd;
+	--vkui--color_background_accent_themed: #2688eb;
+	--vkui--color_background_accent_themed--hover: #2483e4;
+	--vkui--color_background_accent_themed--active: #237edd;
+	--vkui--color_background_accent_tint--hover: #5698f7;
+	--vkui--color_background_accent_tint--active: #5393ef;
+	--vkui--color_background_accent_alternative: #2688eb;
+	--vkui--color_background_accent_alternative--hover: #2483e4;
+	--vkui--color_background_accent_alternative--active: #237edd;
+	--vkui--color_background: #ebedf0;
+	--vkui--color_background--hover: #e2e4e9;
+	--vkui--color_background--active: #d8dbe2;
+	--vkui--color_background_content: #fff;
+	--vkui--color_background_content--hover: #f5f5f7;
+	--vkui--color_background_content--active: #ebecef;
+	--vkui--color_background_secondary: #f5f5f5;
+	--vkui--color_background_secondary--hover: #ebecee;
+	--vkui--color_background_secondary--active: #e1e3e6;
+	--vkui--color_background_secondary_alpha: rgba(0,0,0,.04);
+	--vkui--color_background_secondary_alpha--hover: rgba(0,0,0,.08);
+	--vkui--color_background_secondary_alpha--active: rgba(0,0,0,.12);
+	--vkui--color_background_tertiary: #f9f9f9;
+	--vkui--color_background_tertiary--hover: #eff0f1;
+	--vkui--color_background_tertiary--active: #e5e6ea;
+	--vkui--color_background_contrast--hover: #f5f5f7;
+	--vkui--color_background_contrast--active: #ebecef;
+	--vkui--color_background_modal: #fff;
+	--vkui--color_background_modal--hover: #f5f5f7;
+	--vkui--color_background_modal--active: #ebecef;
+	--vkui--color_background_warning: #fff2d6;
+	--vkui--color_background_warning--hover: #f5e9d0;
+	--vkui--color_background_warning--active: #ebe0ca;
+	--vkui--color_background_positive--hover: #48ac4a;
+	--vkui--color_background_positive--active: #45a64a;
+	--vkui--color_background_negative: #e64646;
+	--vkui--color_background_negative--hover: #dd4446;
+	--vkui--color_background_negative--active: #d44245;
+	--vkui--color_background_negative_tint: #faebeb;
+	--vkui--color_background_negative_tint--hover: #f0e2e4;
+	--vkui--color_background_negative_tint--active: #e6d9dd;
+	--vkui--color_background_positive_tint--hover: #dff0e1;
+	--vkui--color_background_positive_tint--active: #d5e6da;
+	--vkui--color_field_background: #f2f3f5;
+	--vkui--color_field_background--hover: #e8eaee;
+	--vkui--color_field_background--active: #dfe1e6;
+	--vkui--color_header_background: #fff;
+	--vkui--color_header_background--hover: #f5f5f7;
+	--vkui--color_header_background--active: #ebecef;
+	--vkui--color_text_accent: #2688eb;
+	--vkui--color_text_accent--hover: #2483e4;
+	--vkui--color_text_accent--active: #237edd;
+	--vkui--color_text_accent_themed: #2688eb;
+	--vkui--color_text_accent_themed--hover: #2483e4;
+	--vkui--color_text_accent_themed--active: #237edd;
+	--vkui--color_text_primary: #000;
+	--vkui--color_text_primary--hover: #000102;
+	--vkui--color_text_primary--active: #000105;
+	--vkui--color_text_primary_invariably--hover: #000102;
+	--vkui--color_text_primary_invariably--active: #000105;
+	--vkui--color_text_secondary: #818c99;
+	--vkui--color_text_secondary--hover: #7c8795;
+	--vkui--color_text_secondary--active: #778292;
+	--vkui--color_text_subhead: #6d7885;
+	--vkui--color_text_subhead--hover: #697482;
+	--vkui--color_text_subhead--active: #64707f;
+	--vkui--color_text_tertiary: #99a2ad;
+	--vkui--color_text_tertiary--hover: #939ca9;
+	--vkui--color_text_tertiary--active: #8d96a4;
+	--vkui--color_text_contrast--hover: #f5f5f7;
+	--vkui--color_text_contrast--active: #ebecef;
+	--vkui--color_text_contrast_themed: #fff;
+	--vkui--color_text_contrast_themed--hover: #f5f5f7;
+	--vkui--color_text_contrast_themed--active: #ebecef;
+	--vkui--color_text_positive--hover: #48ac4a;
+	--vkui--color_text_positive--active: #45a64a;
+	--vkui--color_text_negative: #e64646;
+	--vkui--color_text_negative--hover: #dd4446;
+	--vkui--color_text_negative--active: #d44245;
+	--vkui--color_text_link: #2d81e0;
+	--vkui--color_text_link--hover: #2b7cd9;
+	--vkui--color_text_link--active: #2978d3;
+	--vkui--color_text_link_themed: #4986cc;
+	--vkui--color_text_link_themed--hover: #4681c6;
+	--vkui--color_text_link_themed--active: #437dc1;
+	--vkui--color_text_link_visited--hover: #4681c6;
+	--vkui--color_text_link_visited--active: #437dc1;
+	--vkui--color_text_muted: #2c2d2e;
+	--vkui--color_text_muted--hover: #2a2c2f;
+	--vkui--color_text_muted--active: #282b2f;
+	--vkui--color_link_contrast--hover: #f5f5f7;
+	--vkui--color_link_contrast--active: #ebecef;
+	--vkui--color_icon_accent: #2688eb;
+	--vkui--color_icon_accent--hover: #2483e4;
+	--vkui--color_icon_accent--active: #237edd;
+	--vkui--color_icon_accent_themed: #2688eb;
+	--vkui--color_icon_accent_themed--hover: #2483e4;
+	--vkui--color_icon_accent_themed--active: #237edd;
+	--vkui--color_icon_primary: #2c2d2e;
+	--vkui--color_icon_primary--hover: #2a2c2f;
+	--vkui--color_icon_primary--active: #282b2f;
+	--vkui--color_icon_primary_invariably--hover: #2a2c2f;
+	--vkui--color_icon_primary_invariably--active: #282b2f;
+	--vkui--color_icon_medium: #818c99;
+	--vkui--color_icon_medium--hover: #7c8795;
+	--vkui--color_icon_medium--active: #778292;
+	--vkui--color_icon_medium_alpha: rgba(0,0,0,.48);
+	--vkui--color_icon_medium_alpha--hover: rgba(0,0,0,.52);
+	--vkui--color_icon_medium_alpha--active: rgba(0,0,0,.56);
+	--vkui--color_icon_secondary: #99a2ad;
+	--vkui--color_icon_secondary--hover: #939ca9;
+	--vkui--color_icon_secondary--active: #8d96a4;
+	--vkui--color_icon_secondary_alpha: rgba(0,0,0,.36);
+	--vkui--color_icon_secondary_alpha--hover: rgba(0,0,0,.4);
+	--vkui--color_icon_secondary_alpha--active: rgba(0,0,0,.44);
+	--vkui--color_icon_tertiary: #b8c1cc;
+	--vkui--color_icon_tertiary--hover: #b1bac6;
+	--vkui--color_icon_tertiary--active: #a9b3c1;
+	--vkui--color_icon_tertiary_alpha: rgba(0,0,0,.24);
+	--vkui--color_icon_tertiary_alpha--hover: rgba(0,0,0,.28);
+	--vkui--color_icon_tertiary_alpha--active: rgba(0,0,0,.32);
+	--vkui--color_icon_contrast--hover: #f5f5f7;
+	--vkui--color_icon_contrast--active: #ebecef;
+	--vkui--color_icon_contrast_themed: #fff;
+	--vkui--color_icon_contrast_themed--hover: #f5f5f7;
+	--vkui--color_icon_contrast_themed--active: #ebecef;
+	--vkui--color_icon_contrast_secondary--hover: #e8eaee;
+	--vkui--color_icon_contrast_secondary--active: #dfe1e6;
+	--vkui--color_icon_positive--hover: #48ac4a;
+	--vkui--color_icon_positive--active: #45a64a;
+	--vkui--color_icon_negative: #e64646;
+	--vkui--color_icon_negative--hover: #dd4446;
+	--vkui--color_icon_negative--active: #d44245;
+	--vkui--color_stroke_accent: #2688eb;
+	--vkui--color_stroke_accent--hover: #2483e4;
+	--vkui--color_stroke_accent--active: #237edd;
+	--vkui--color_stroke_accent_themed: #2688eb;
+	--vkui--color_stroke_accent_themed--hover: #2483e4;
+	--vkui--color_stroke_accent_themed--active: #237edd;
+	--vkui--color_separator_primary: #d7d8d9;
+	--vkui--color_separator_primary--hover: #ced0d3;
+	--vkui--color_separator_primary--active: #c6c8cd;
+	--vkui--color_separator_primary2x: #cbcccd;
+	--vkui--color_separator_primary2x--hover: #c3c4c7;
+	--vkui--color_separator_primary2x--active: #bbbdc1;
+	--vkui--color_separator_primary3x: #bebfc1;
+	--vkui--color_separator_primary3x--hover: #b6b8bc;
+	--vkui--color_separator_primary3x--active: #afb1b6;
+	--vkui--color_separator_primary_alpha: rgba(0,0,0,.12);
+	--vkui--color_separator_primary_alpha--hover: rgba(0,0,0,.16);
+	--vkui--color_separator_primary_alpha--active: rgba(0,0,0,.2);
+	--vkui--color_separator_secondary: #e1e3e6;
+	--vkui--color_separator_secondary--hover: #d8dbdf;
+	--vkui--color_separator_secondary--active: #cfd2d8;
+	--vkui--color_stroke_positive--hover: #48ac4a;
+	--vkui--color_stroke_positive--active: #45a64a;
+	--vkui--color_stroke_negative: #e64646;
+	--vkui--color_stroke_negative--hover: #dd4446;
+	--vkui--color_stroke_negative--active: #d44245;
+	--vkui--color_stroke_contrast--hover: #f5f5f7;
+	--vkui--color_stroke_contrast--active: #ebecef;
+	--vkui--color_image_border_alpha: rgba(0,0,0,.08);
+	--vkui--color_image_border_alpha--hover: rgba(0,0,0,.12);
+	--vkui--color_image_border_alpha--active: rgba(0,0,0,.16);
+	--vkui--color_field_border_alpha: rgba(0,0,0,.12);
+	--vkui--color_field_border_alpha--hover: rgba(0,0,0,.24);
+	--vkui--color_field_border_alpha--active: rgba(0,0,0,.36);
+	--vkui--color_accent_blue: #3f8ae0;
+	--vkui--color_accent_blue--hover: #3c85d9;
+	--vkui--color_accent_blue--active: #3a80d3;
+	--vkui--color_accent_gray--hover: #9ca7b3;
+	--vkui--color_accent_gray--active: #96a0ae;
+	--vkui--color_accent_red--hover: #f53247;
+	--vkui--color_accent_red--active: #eb3046;
+	--vkui--color_accent_green--hover: #48ac4a;
+	--vkui--color_accent_green--active: #45a64a;
+	--vkui--color_accent_orange--hover: #f59a02;
+	--vkui--color_accent_orange--active: #eb9405;
+	--vkui--color_accent_purple--hover: #6e59df;
+	--vkui--color_accent_purple--active: #6a56d8;
+	--vkui--color_accent_violet--hover: #742dbb;
+	--vkui--color_accent_violet--active: #6f2cb6;
+	--vkui--color_accent_secondary--hover: #3c85d9;
+	--vkui--color_accent_secondary--active: #3a80d3;
+	--vkui--color_action_sheet_text: #3f8ae0;
+	--vkui--color_action_sheet_text--hover: #3c85d9;
+	--vkui--color_action_sheet_text--active: #3a80d3;
+	--vkui--color_image_placeholder: #f2f3f5;
+	--vkui--color_image_placeholder--hover: #e8eaee;
+	--vkui--color_image_placeholder--active: #dfe1e6;
+	--vkui--color_image_placeholder_alpha: rgba(0,28,61,.08);
+	--vkui--color_image_placeholder_alpha--hover: rgba(0,28,61,.12);
+	--vkui--color_image_placeholder_alpha--active: rgba(0,28,61,.16);
+	--vkui--color_skeleton_from--hover: #ebecee;
+	--vkui--color_skeleton_from--active: #e1e3e6;
+	--vkui--color_skeleton_to--hover: #d8dbdf;
+	--vkui--color_skeleton_to--active: #cfd2d8;
+	--vkui--color_write_bar_icon: #3f8ae0;
+	--vkui--color_write_bar_icon--hover: #3c85d9;
+	--vkui--color_write_bar_icon--active: #3a80d3;
+	--vkui--color_write_bar_input_background: #f2f3f5;
+	--vkui--color_write_bar_input_background--hover: #e8eaee;
+	--vkui--color_write_bar_input_background--active: #dfe1e6;
+	--vkui--color_write_bar_input_border_alpha: rgba(0,0,0,.08);
+	--vkui--color_write_bar_input_border_alpha--hover: rgba(0,0,0,.12);
+	--vkui--color_write_bar_input_border_alpha--active: rgba(0,0,0,.16);
+	--vkui--color_track_background: #e1e3e6;
+	--vkui--color_track_background--hover: #d8dbdf;
+	--vkui--color_track_background--active: #cfd2d8;
+	--vkui--color_track_buffer: #a0bfe4;
+	--vkui--color_track_buffer--hover: #9ab8dd;
+	--vkui--color_track_buffer--active: #93b1d7;
+	--vkui--color_search_field_background: #ebedf0;
+	--vkui--color_search_field_background--hover: #e2e4e9;
+	--vkui--color_search_field_background--active: #d8dbe2;
+	--vkui--color_panel_header_icon: #2688eb;
+	--vkui--color_panel_header_icon--hover: #2483e4;
+	--vkui--color_panel_header_icon--active: #237edd;
+	--vkui--color_segmented_control: #fff;
+	--vkui--color_segmented_control--hover: #f5f5f7;
+	--vkui--color_segmented_control--active: #ebecef;
+	--vkui--color_transparent--hover: rgba(0,16,61,.04);
+	--vkui--color_transparent--active: rgba(0,16,61,.08);
+
+	background: #fff;
+	color: #000;
+	box-shadow: 0 0 0 .5px rgba(0, 0, 0, .12), 0 4px 16px rgba(0, 0, 0, .24);
+}
+.TimeTrapScriptRichPopover .vkuiSimpleCell__host {
+	background: transparent;
+}
+.TimeTrapScriptRichPopover .vkuiSimpleCell__children {
+	font-size: 15px;
+	line-height: 20px;
+}
+.TimeTrapScriptRichPopover .vkuiSimpleCell__subtitle {
+	font-size: 12px;
+	line-height: 14px;
+}
+.TimeTrapScriptLayer .vkuiTooltipBase__content {
+	padding: 8px 12px 9px;
+	border-radius: 10px;
+	line-height: 15px;
+}
+.TimeTrapScriptLayer .vkuiTooltipBase__description {
+	line-height: 15px;
+}
+.TimeTrapScriptUserCard .vkuiButton__host {
+	border-radius: 10px;
+}
+.TimeTrapScriptUserCard .TimeTrapScriptAppAvatar {
+	border-radius: 10px !important;
+}
+.TimeTrapScriptUserCard .vkuiSimpleCell__host {
+	min-height: 0;
+}
+.TimeTrapScriptUserCard .vkuiSimpleCell__before {
+	margin: 0 12px 0 0;
+	padding: 0;
+}
+.TimeTrapScriptUserCard {
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	gap: 8px;
+	min-width: 274px;
+	padding: 8px 12px;
+}
+.TimeTrapScriptUserCard .vkuiSimpleCell__host {
+	padding: 0;
+}
+.TimeTrapScriptUserCard .vkuiSimpleCell__host .vkuiSimpleCell__middle {
+	padding: 0;
+}
+.TimeTrapScriptUserCard__platforms {
+	font-size: 12px;
+	line-height: 16px;
+	color: var(--vkui--color_text_secondary);
+}
+
+/* окно настроек блока: живёт в верхнем слое и оформлено так же, как окно панели аккаунтов.
+   Слои внутри верхнего слоя: окно 1000. Подложка окна как у ВК: 70% чёрного. */
+.TimeTrapScriptLayer .vkuiModalOutlet__host {
+	z-index: 1000;
+}
+.TimeTrapScriptLayer .vkuiModalOverlay__host {
+	background-color: rgba(0, 0, 0, .7);
+}
+/* строки окна без скруглений, во всю ширину, как у списков ВК; текст обычного начертания (в подсказках блока он жирный) */
+.TimeTrapScriptSettingsModal .vkuiSimpleCell__host,
+.TimeTrapScriptSettingsModal .vkuiCellButton__host,
+.TimeTrapScriptSettingsModal .vkuiSimpleCell__host > .vkuiTappable__stateLayer,
+.TimeTrapScriptSettingsModal .vkuiCellButton__host > .vkuiTappable__stateLayer {
+	border-radius: 0;
+	cursor: pointer;
+}
+/* переключатель по центру строки, а не у верхней границы */
+.TimeTrapScriptSettingsModal .vkuiSimpleCell__after {
+	align-self: center;
+}
+/* подтверждение выше окна (у VKUI popout по умолчанию 100, окно 1000) */
+.TimeTrapScriptLayer .vkuiPopoutWrapper__host {
+	z-index: 1050 !important; /* VKUI выставляет z-index инлайном, иначе не перебить */
+}
+/* занятое место в разделе «Хранилище»: подпись над полосой */
+.TimeTrapScriptStorageView__usage {
+	display: block;
+	margin-bottom: 8px;
+	color: var(--vkui--color_text_secondary);
+}
+
+/* справка: короткие абзацы с воздухом между ними */
+.TimeTrapScriptHelpList__item + .TimeTrapScriptHelpList__item {
+	margin-top: 16px;
+}
+.TimeTrapScriptHelpList__item .vkuiHeadline__level1 {
+	display: block;
+}
+.TimeTrapScriptHelpList__text {
+	display: block;
+	margin-top: 4px;
+	color: var(--vkui--color_text_secondary);
+}
+
+/* Стартовый вид блока: макет данных из заглушек и кнопка загрузки поверх него */
+.TimeTrapScriptStartPreview {
+	position: relative;
+	height: 136px;
+	/* на светлой теме обычный цвет скелетона почти не виден на белом: в макете он плотнее */
+	--timetrap-script-skeleton-background: rgba(174, 183, 194, .4);
+}
+.TimeTrapScriptStartPreview__mock {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	padding: 8px 12px 12px;
+	box-sizing: border-box;
+	height: 100%;
+	overflow: hidden;
+	opacity: .7;
+	-webkit-mask-image: linear-gradient(180deg, #000 55%, transparent 100%);
+	mask-image: linear-gradient(180deg, #000 55%, transparent 100%);
+	pointer-events: none;
+}
+.TimeTrapScriptStartPreview__row {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+.TimeTrapScriptStartPreview__lines {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+.TimeTrapScriptStartPreview__grid {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 8px;
+}
+.TimeTrapScriptStartPreview__action {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+}
+.TimeTrapScriptStartPreview .TimeTrapScriptSkeleton::after {
+	display: none;
+}
+.TimeTrapScript--dark .TimeTrapScriptStartPreview {
+	--timetrap-script-skeleton-background: rgba(93, 95, 97, .12);
+}
+/* кнопка «Обновить данные»: значок делает один оборот. Крутится сам контур вокруг центра окружности: в исходном значке он
+   стоит не по центру рамки 20x20, а в точке (10, 11), и поворот всего значка получался бы с биением */
+.TimeTrapScriptRefreshIcon--spin path {
+	transform-box: view-box;
+	transform-origin: 10px 11px;
+	animation: timetrap-script-refresh-spin .6s ease-in-out;
+}
+@keyframes timetrap-script-refresh-spin {
+	to { transform: rotate(360deg); }
+}

@@ -1,0 +1,205 @@
+import { XMLParser } from 'fast-xml-parser';
+import { send } from './messaging.js';
+import { STATUS_CACHE_KEY } from './storageKeys.js';
+import { VERSION } from './settings.js';
+
+// Данные игрока TimeTrap для блока: запросы к серверу игры и разбор ответов.
+
+// Статусы раздаёт сервер Warlord Helper (правятся в его админке): ключи для запросов к игре, ограничения, ники и баннеры
+export const STATUSES_URL = 'https://warlord.na4u.ru/v2/statuses/tt';
+const GAME_URL = 'https://tmp1-fb.geronimo.su/VK_TT/';
+const BAD_NAME = 'Я - Клоун';
+const RATE_LIMIT_RETRIES = 10;
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const asArray = (value) => (value == null || value === '' ? [] : Array.isArray(value) ? value : [value]);
+const includes = (list, id) => Array.isArray(list) && list.some((item) => Number(item) === Number(id));
+
+// Значения атрибутов разбираются как строки: ник «007» не должен стать числом 7
+const parser = new XMLParser({
+	attributeNamePrefix: '',
+	ignoreAttributes: false,
+	removeNSPrefix: true,
+	allowBooleanAttributes: true,
+	parseTagValue: false,
+	parseAttributeValue: false,
+	trimValues: true,
+});
+
+// Сервер игры не экранирует значения атрибутов: в нике бывают «<», «&» и кавычки, в том числе такие же, какими значение обрамлено.
+// Конец значения ищется по тому, что идёт за кавычкой: следующий атрибут (имя=) или конец тега, поэтому кавычка внутри значения его
+// не обрывает. Значения переписываются в двойные кавычки с экранированием (уже готовые сущности вроде &amp; не трогаются), значение
+// может занимать несколько строк
+const ATTRIBUTE = /=\s*(?:"([\s\S]*?)"|'([\s\S]*?)')(?=\s+[\w:-]+\s*=|\s*\/?>)/g;
+const escapeAttributes = (text) => text.replace(ATTRIBUTE, (match, double, single) => `="${(double ?? single)
+	.replace(/&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[0-9a-f]+);)/gi, '&amp;')
+	.replace(/"/g, '&quot;')
+	.replace(/'/g, '&apos;')
+	.replace(/</g, '&lt;')
+	.replace(/>/g, '&gt;')}"`);
+
+// Ответ сервера: JSON или XML. Запрос идёт через background: из страницы ВК он упирается в CORS.
+export async function getData(link) {
+	for (let attempt = 0; attempt < RATE_LIMIT_RETRIES; attempt++) {
+		const result = await send({ type: 'fetch', url: link });
+		if (!result.ok) {
+			if (result.error === 'rate limit') {
+				await wait(1000);
+				continue;
+			}
+			return null;
+		}
+		try {
+			let data;
+			try {
+				data = JSON.parse(result.text);
+			} catch {
+				const text = result.text.replace(/^\s*<\?xml[^>]*\?>/, '');
+				// текст без разметки — сообщение сервера об ошибке («Auth error!», «no clan data»), а не данные
+				if (text.trim() && !text.includes('<')) return text.trim();
+				data = parser.parse(escapeAttributes(text));
+			}
+			return data && data.data !== undefined ? data.data : data;
+		} catch {
+			return null;
+		}
+	}
+	return null;
+}
+
+// Объявление «Устаревшая версия»: версия расширения не совпадает с актуальной из файла статусов
+const outdatedVersion = (latest) => (latest && VERSION && VERSION !== String(latest)
+	? [{ header: 'Устаревшая версия', subheader: `Вы используете ${VERSION}, актуальная ${latest}` }]
+	: []);
+
+// Объявление из поля Alert файла статусов: строка с разметкой («off» — объявления нет). Первая строка — заголовок, остальное — подпись
+const alertAction = (alert) => {
+	if (typeof alert !== 'string' || !alert.trim() || alert.trim() === 'off') return [];
+	const lines = alert.split(/<br\s*\/?>/i).map((line) => line.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim()).filter(Boolean);
+	if (!lines.length) return [];
+	const link = /href\s*=\s*["']([^"']+)["']/i.exec(alert)?.[1];
+	return [{ header: lines[0], subheader: lines.slice(1).join(' '), link }];
+};
+
+// Короткая метка из ника для аватарки без картинки: клановый тег в начале ника или первые буквы
+const calcTag = (name) => {
+	if (name) {
+		const search = /^(.+?) /.exec(name.replace(/{|}|\[|]|-|_/g, ' ').replace(/ +/g, ' ').replace(/^\s/g, ''));
+		name = search?.[1]?.length < 5 ? search[1] : name;
+	}
+	return (name || '').slice(0, 3);
+};
+
+// Игрок (профиль или участник клана). Номер игрока — номер профиля ВКонтакте. Даты в ответе — сколько секунд прошло с события
+export function parseUser(user = {}, statuses = null) {
+	const clan = Number(user.clan_id) || 0;
+	const parsed = {
+		id: Number(user.id) || 0, // номер игрока (он же номер профиля ВКонтакте)
+		vkId: Number(user.id) || 0,
+		name: String(user.name ?? ''),
+		sex: Number(user.sex) || 0, // 2 — мужской
+		lvl: Number(user.lvl) || 0,
+		exp: Number(user.exp) || 0,
+		eq: Number(user.eq) || 0, // экипировка
+		dmg: Number(user.dmg) || 0, // урон
+		date: [Number(user.bd) * 1000 || 0], // [первый вход]
+		epoch: Number(user.loc) || 0, // текущая эпоха
+		pet: { name: String(user.dog1 ?? '').trim(), lvl: Number(user.dog2) || 0, exp: Number(user.dog4) || 0 },
+		clan, // номер клана
+		rang: clan ? Number(user.clan_r) || 0 : 0, // ранг в клане
+		clanExp: clan ? Number(user.clan_exp) || 0 : 0, // опыт, принесённый клану
+		avatar: '', // картинок персонажей у игры нет: аватарка из метки ника
+	};
+	parsed.name = parsed.name.replace(/\s/g, '').length ? parsed.name.trim() : `Player${parsed.id}`;
+	if (statuses) {
+		if (includes(statuses.nickBLOCK, parsed.vkId)) parsed.name = BAD_NAME;
+		if (statuses.nickCUSTOM && Object.hasOwn(statuses.nickCUSTOM, parsed.vkId)) parsed.name = String(statuses.nickCUSTOM[parsed.vkId]);
+		parsed.isVerified = includes(statuses.statusGREEN, parsed.vkId);
+		parsed.isAdmin = includes(statuses.scriptADMIN, parsed.vkId);
+		parsed.isBad = includes(statuses.statusRED, parsed.vkId) || includes(statuses.statusORANGE, parsed.vkId) || includes(statuses.statusYELLOW, parsed.vkId);
+	}
+	parsed.isLeader = parsed.rang === 1;
+	parsed.isDeputy = parsed.rang === 2;
+	parsed.tag = calcTag(parsed.name);
+	return parsed;
+}
+
+function parseClan(clan, statuses) {
+	const members = asArray(clan.mmbrs?.u).map((user) => parseUser(user, statuses));
+	const upgrades = Array.from({ length: 10 }, (_, index) => Number(clan[`u${index + 1}`]) || 0);
+	const leader = Number(clan.leader) || 0;
+	return {
+		id: Number(clan.id) || 0,
+		name: String(clan.name ?? '').trim() || `Клан ${clan.id}`,
+		lvl: Number(clan.r) || 0,
+		exp: Number(clan.exp) || 0,
+		skillPoints: Number(clan.sp) || 0, // очки навыков
+		upgrades, // уровни улучшений u1…u10
+		limit: upgrades[1] * 2 + 10, // мест в клане: 10 и по 2 за уровень «Дисциплины»
+		invitations: asArray(clan.inv?.u).length,
+		members,
+		leader: members.find((user) => user.id === leader) || members.find((user) => user.isLeader) || null,
+	};
+}
+
+// При ошибке бросает LoadError с сообщением для блока
+export class LoadError extends Error {}
+
+// Статусы с сервера; последний удачный ответ хранится, и если сервер не ответил (перезапуск при выкладке, сбой), блок работает на нём
+async function loadStatuses() {
+	const fresh = await getData(STATUSES_URL);
+	if (fresh && typeof fresh === 'object' && fresh.api_id) {
+		chrome.storage.local.set({ [STATUS_CACHE_KEY]: fresh }).catch(() => {});
+		return fresh;
+	}
+	const saved = await chrome.storage.local.get(STATUS_CACHE_KEY).catch(() => ({}));
+	return saved[STATUS_CACHE_KEY] ?? null;
+}
+
+// Загрузка всего, что показывает блок. onHint — подсказка о текущем шаге, settings — какие разделы включены
+export async function loadPlayer({ from, to, settings, onHint }) {
+	const fail = (message) => { throw new LoadError(message); };
+	onHint('Получаем номер профиля');
+	if (!from && to) from = to;
+	// Номер просматриваемого профиля (to) нельзя подменять номером того, кто смотрит: лучше ошибка, чем чужие данные
+	if (!from || !to) fail('Ошибка при получении номера профиля');
+	onHint('Получаем статусы игроков');
+	const status = await loadStatuses();
+	if (!status || typeof status !== 'object') fail('Ошибка при получении статусов');
+	const isAdmin = includes(status.scriptADMIN, from);
+	if (includes(status.statusBLOCK, from)) fail('Для вас доступ к скрипту ограничен');
+	if (includes(status.statusINVISIBLE, to) && from !== to && !isAdmin) fail('Информация игрока скрыта');
+
+	onHint('Получаем информацию игрока');
+	const gameUrl = (query) => `${GAME_URL}game.php?viewer_id=${status.api_vk_id}&api_id=${status.api_id}&auth_key=${status.api_vk_auth_key}&${query}`;
+	const data = await getData(gameUrl(`t1=${to}&i=34`));
+	// null — сбой запроса, строка — сообщение сервера, err_msg — ошибка в JSON (например, устаревшие ключи в статусах)
+	if (data == null || typeof data === 'string' && data.trim() || data?.err_msg) fail('Ошибка при чтении данных персонажа');
+	if (!data?.u) fail('Персонаж не зарегистрирован в игре');
+	const profile = parseUser(data.u, status);
+
+	let clan = false;
+	if (profile.clan && (settings.showClan || settings.showClanUpgrades || settings.showClanPersonnel)) {
+		if (status.clanBLOCK?.[profile.clan] === 'full' && !isAdmin) {
+			clan = { hidden: true };
+		} else {
+			onHint('Получаем информацию клана');
+			const clanData = await getData(gameUrl(`t1=${profile.clan}&i=89`));
+			// клан не загрузился (сбой или клан распущен): характеристики игрока всё равно показываем
+			clan = clanData?.clan ? parseClan(clanData.clan, status) : { failed: true };
+		}
+	}
+
+	const animate = status.statusAnimate?.[to];
+	const guildBanner = profile.clan && status.statusGUILD?.[profile.clan];
+	const banners = [
+		...(animate?.href ? [{ image: animate.href }] : []),
+		...(guildBanner && !includes(status.statusGUILD_ban, to) ? [{ image: guildBanner }] : []),
+	];
+	return {
+		profile,
+		clan,
+		// Если версия расширения не совпадает с актуальной из файла статусов, первым объявлением сообщаем об этом
+		statuses: { actions: [...outdatedVersion(status.scriptUPDATE), ...alertAction(status.Alert), ...(Array.isArray(status.actions) ? status.actions : [])], banners },
+	};
+}
