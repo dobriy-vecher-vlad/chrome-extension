@@ -176,8 +176,11 @@ export async function loadPlayer({ from, to, settings, onHint }) {
 	const data = await getData(`${GAME_URL}game.php?api_uid=${status.api_vk_id}&api_type=vk&api_id=${status.api_id}&auth_key=${status.api_vk_auth_key}&f_data=${request}&i=7&UID=${status.api_vk_uid}`);
 	// null — сбой запроса, строка — сообщение сервера, err_msg — ошибка в JSON (например, устаревшие ключи в статусах)
 	if (data == null || typeof data === 'string' && data.trim() || data?.err_msg) fail('Ошибка при чтении данных персонажа');
-	if (!data?.u) fail('Персонаж не зарегистрирован в игре');
-	const profile = parseUser(data.u, status);
+	// Сервер всегда кладёт в ответ аккаунт из ключей (api_uid), а запрошенного игрока — только если он есть в игре:
+	// берём строго того, чей vkId запрошен, иначе вместо незарегистрированного показали бы служебный аккаунт
+	const user = asArray(data?.u).find((item) => Number(item?.vkId) === Number(to));
+	if (!user) fail('Персонаж не зарегистрирован в игре');
+	const profile = parseUser(user, status);
 
 	let clan = false;
 	if (profile.clan && (settings.showClan || settings.showClanPersonnel)) {
