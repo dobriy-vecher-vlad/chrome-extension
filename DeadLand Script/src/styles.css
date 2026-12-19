@@ -308,6 +308,7 @@
 	cursor: pointer;
 }
 .DeadLandScript .DeadLandScriptStatCard .vkuiTappable__host,
+.DeadLandScript .DeadLandScriptAnnouncementList > span .vkuiTappable__host,
 .DeadLandScript .DeadLandScriptPlayerTable__row:not(a) {
 	cursor: default;
 }
