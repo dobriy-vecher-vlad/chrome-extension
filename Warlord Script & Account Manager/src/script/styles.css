@@ -203,6 +203,7 @@
 	cursor: pointer;
 }
 .WarlordScript .WarlordScriptStatCard .vkuiTappable__host,
+.WarlordScript .WarlordScriptAnnouncementList > span .vkuiTappable__host,
 .WarlordScript .WarlordScriptPlayerTable__row:not(a) {
 	cursor: default;
 }
