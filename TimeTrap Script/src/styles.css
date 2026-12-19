@@ -308,6 +308,7 @@
 	cursor: pointer;
 }
 .TimeTrapScript .TimeTrapScriptStatCard .vkuiTappable__host,
+.TimeTrapScript .TimeTrapScriptAnnouncementList > span .vkuiTappable__host,
 .TimeTrapScript .TimeTrapScriptPlayerTable__row:not(a) {
 	cursor: default;
 }
