@@ -7,13 +7,14 @@ const noop = () => {};
 // Строка внутри CSS url("..."): кавычка, обратная косая и перевод строки записываются кодом, иначе адрес с ними ломает значение
 const cssString = (value) => String(value).replace(/["\\\n\r]/g, (char) => `\\${char.charCodeAt(0).toString(16)} `);
 
-// hover — подсвечивать ли баннер при наведении (у объявлений да, у баннеров игрока в галерее нет)
+// hover — подсвечивать ли баннер при наведении (у объявлений со ссылкой да; у объявлений без ссылки, например «Устаревшая версия»,
+// и у баннеров игрока в галерее нет: нажатие никуда не ведёт)
 function BannerItem({ banner, hover = false }) {
 	// ссылки из файла статусов могут вести на vk.com, а мы работаем на vk.ru
 	const link = banner.link?.replace(/^(https?:\/\/)(?:www\.)?vk\.com/, '$1vk.ru');
 	const element = (
 		<Banner
-			onClick={hover ? noop : undefined}
+			onClick={hover && link?.length ? noop : undefined}
 			mode={banner.image?.length ? 'image' : undefined}
 			title={banner.header || ' '}
 			subtitle={banner.subheader || ' '}
