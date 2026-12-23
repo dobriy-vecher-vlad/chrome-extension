@@ -64,7 +64,7 @@ svg {
 	height: 24px;
 	fill: none;
 	stroke: currentColor;
-	stroke-width: 1.5;
+	stroke-width: 2;
 	stroke-linecap: round;
 	stroke-linejoin: round;
 }
@@ -116,21 +116,10 @@ fieldset:disabled {
 #logo:not(:has(:checked)) {
 	color: var(--muted);
 }
-.filled {
-	display: none;
-	fill: currentColor;
-	stroke: none;
-}
 .server:has(:checked) {
 	background: var(--fill);
 	box-shadow: inset 0 0 0 0.5px var(--rim);
 	font-weight: 500;
-}
-.server:has(:checked) .filled {
-	display: inline;
-}
-.server:has(:checked) .outline {
-	display: none;
 }
 .status {
 	display: flex;

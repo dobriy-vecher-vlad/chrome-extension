@@ -1,9 +1,9 @@
 // id совпадает с id набора правил в manifest.json
 export const SERVERS = [
-	{ id: "yt4", host: "yt4.ggpht.com" },
-	{ id: "yt3-google", host: "yt3.googleusercontent.com" },
 	{ id: "lh3", host: "lh3.googleusercontent.com" },
 	{ id: "yt3", host: "yt3.ggpht.com" },
+	{ id: "yt3-google", host: "yt3.googleusercontent.com" },
+	{ id: "yt4", host: "yt4.ggpht.com" },
 ];
 
 const DEFAULTS = { enabled: true, server: "yt4" };
