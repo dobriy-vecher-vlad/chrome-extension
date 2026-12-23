@@ -5,6 +5,8 @@ export const SCRIPT_SETTINGS_KEY = 'scriptSettings';
 export const ACCOUNTS_KEY = 'accounts';
 // Флаг «сообщение о переносе из старого расширения уже показано»
 export const LEGACY_NOTICE_KEY = 'legacyNoticed';
+// Номера профилей, которые уже переносились из старого расширения: второй раз они не переносятся, даже если их удалили из списка
+export const LEGACY_SEEN_KEY = 'legacySeen';
 // Кэш картинок ссылок внизу настроек (shared/hooks/useVkImage.js): по ключу на картинку, «image:тип:id»
 export const IMAGE_CACHE_PREFIX = 'image:';
 

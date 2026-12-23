@@ -1,5 +1,6 @@
 import { HUB_URL } from '../../shared/lib/gameHub.js';
 import { send } from '../../shared/lib/messaging.js';
+import { cleanXml } from '../../shared/lib/gameXml.js';
 
 const APP_ID = 5536422;
 const PREFERRED_SERVER = 1; // 1 — Эрмун, 2 — Антарес; если игрока на нём нет, берём первый доступный
@@ -26,7 +27,8 @@ function parseText(text) {
 			return data && data.data ? data.data : data;
 		} catch { return null; }
 	}
-	const doc = new DOMParser().parseFromString(text, 'application/xml');
+	// ник с «&», «<» или кавычкой сервер не экранирует: без cleanXml из-за одного такого не разобрался бы весь ответ
+	const doc = new DOMParser().parseFromString(cleanXml(text), 'application/xml');
 	if (doc.querySelector('parsererror')) return null;
 	return xmlToObj(doc.documentElement);
 }

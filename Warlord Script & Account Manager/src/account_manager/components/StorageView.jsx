@@ -2,7 +2,6 @@ import { useRef } from 'react';
 import { CellButton, Div, Footnote, Header, Progress } from '@vkontakte/vkui';
 import { Icon28DeleteOutline, Icon28DownloadOutline, Icon28UploadOutline } from '@vkontakte/icons';
 import { useManagerContext } from '../ManagerContext.js';
-import { accountTitle } from './AccountRow.jsx';
 import { formatBytes, useStorageUsage } from '../../shared/hooks/useStorageUsage.js';
 import { downloadText } from '../../shared/lib/download.js';
 import {
@@ -45,7 +44,7 @@ export function StorageView() {
 	};
 
 	const exportAccounts = () => {
-		downloadText(EXPORT_FILE_NAME, serializeAccounts(accounts, accountTitle));
+		downloadText(EXPORT_FILE_NAME, serializeAccounts(accounts));
 		notify(`Список сохранён в файл ${EXPORT_FILE_NAME}`);
 	};
 	const importAccountsFile = (text) => {
@@ -69,7 +68,7 @@ export function StorageView() {
 	};
 
 	const exportAll = () => {
-		downloadText(BACKUP_FILE_NAME, serializeBackup(serializeAccounts(accounts, accountTitle), appearance.settings, appearance.image));
+		downloadText(BACKUP_FILE_NAME, serializeBackup(serializeAccounts(accounts), appearance.settings, appearance.image));
 		notify(`Всё сохранено в файл ${BACKUP_FILE_NAME}`);
 	};
 	const importAllFile = (text) => {

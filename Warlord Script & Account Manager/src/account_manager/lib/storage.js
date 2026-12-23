@@ -1,4 +1,4 @@
-import { ACCOUNTS_KEY as KEY, LEGACY_NOTICE_KEY } from '../../shared/lib/storageKeys.js';
+import { ACCOUNTS_KEY as KEY, LEGACY_NOTICE_KEY, LEGACY_SEEN_KEY } from '../../shared/lib/storageKeys.js';
 
 export const isAuthKey = (value) => /^[0-9a-f]{32}$/i.test(value);
 
@@ -49,18 +49,20 @@ export function onAccountsChanged(callback) {
 	}
 }
 
-// Сообщение «старое расширение можно удалить» показываем один раз, а не при каждой загрузке страницы (ключ LEGACY_NOTICE_KEY)
-
-export async function loadLegacyNoticed() {
+// Перенос из старого расширения: noticed — сообщение «старое расширение можно удалить» уже показано (оно показывается один раз),
+// seen — номера профилей, которые уже переносились (null — версия, которая их ещё не запоминала). null — хранилище недоступно
+export async function loadLegacyState() {
 	try {
-		return Boolean((await chrome.storage.local.get(LEGACY_NOTICE_KEY))[LEGACY_NOTICE_KEY]);
+		const stored = await chrome.storage.local.get([LEGACY_NOTICE_KEY, LEGACY_SEEN_KEY]);
+		const seen = stored[LEGACY_SEEN_KEY];
+		return { noticed: Boolean(stored[LEGACY_NOTICE_KEY]), seen: Array.isArray(seen) ? seen.map(Number) : null };
 	} catch {
-		return false;
+		return null;
 	}
 }
 
-export async function saveLegacyNoticed() {
+export async function saveLegacyState(seen) {
 	try {
-		await chrome.storage.local.set({ [LEGACY_NOTICE_KEY]: true });
+		await chrome.storage.local.set({ [LEGACY_NOTICE_KEY]: true, [LEGACY_SEEN_KEY]: seen });
 	} catch { /* расширение перезагружено */ }
 }

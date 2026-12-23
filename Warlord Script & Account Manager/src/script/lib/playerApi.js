@@ -1,6 +1,7 @@
 import { XMLParser } from 'fast-xml-parser';
 import { HUB_URL } from '../../shared/lib/gameHub.js';
 import { send } from '../../shared/lib/messaging.js';
+import { cleanXml } from '../../shared/lib/gameXml.js';
 import { STATUS_CACHE_KEY } from '../../shared/lib/storageKeys.js';
 import { VERSION } from './settings.js';
 import BOSSES from '../data/bosses.json';
@@ -18,6 +19,8 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const asArray = (value) => (value == null ? [] : Array.isArray(value) ? value : [value]);
 const isObject = (value) => typeof value === 'object' && !Array.isArray(value);
 
+// Значения атрибутов разбираются как строки: ник «007» или «true» не должен стать числом или логическим значением.
+// Числа из ответа приводятся через Number там, где они нужны
 const parser = new XMLParser({
 	preserveOrder: false,
 	attributeNamePrefix: '',
@@ -25,17 +28,18 @@ const parser = new XMLParser({
 	ignoreAttributes: false,
 	removeNSPrefix: true,
 	allowBooleanAttributes: true,
-	parseTagValue: true,
-	parseAttributeValue: true,
+	parseTagValue: false,
+	parseAttributeValue: false,
 	trimValues: true,
 	cdataPropName: false,
 	commentPropName: false,
 });
 
-// Ответ сервера: JSON или XML (в кавычках атрибутов бывают символы, ломающие разбор, их экранируем).
+// Ответ сервера: JSON или XML (в значениях атрибутов бывают символы, ломающие разбор, их экранирует cleanXml).
 // Запрос идёт через background: из страницы ВК он упирается в CORS.
-export async function getData(link) {
-	for (let attempt = 0; attempt < RATE_LIMIT_RETRIES; attempt++) {
+// signal — загрузку отменили (блок закрыли или начали заново): повторы прекращаются
+export async function getData(link, { signal } = {}) {
+	for (let attempt = 0; attempt < RATE_LIMIT_RETRIES && !signal?.aborted; attempt++) {
 		const result = await send({ type: 'fetch', url: link.replace(/%2B/g, '+').replace(/%3D/g, '=') });
 		if (!result.ok) {
 			if (result.error === 'rate limit') {
@@ -49,8 +53,12 @@ export async function getData(link) {
 			try {
 				data = JSON.parse(result.text);
 			} catch {
-				const escaped = result.text.replace(/('(.+?|)??'|"(.+?|)??")/g, (match, p1, p2, p3) => `"${(p3 || p2 || '').replace(/&/g, '&amp;').replace(/'/g, '&#039;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}"`);
-				data = parser.parse(escaped);
+				const text = cleanXml(result.text);
+				// пустой ответ — сбой (сервер отверг запрос молча), а не «такого игрока нет»
+				if (!text.trim()) return null;
+				// текст без разметки — сообщение сервера, а не данные
+				if (!text.includes('<')) return text.trim();
+				data = parser.parse(text);
 			}
 			return data && data.data ? data.data : data;
 		} catch {
@@ -74,9 +82,10 @@ const calcTag = (name) => {
 	return (name || '').slice(0, 3);
 };
 
-// Пустые значения (в том числе нули) из игрока убираются, как в исходном расширении
+// Пустые значения (в том числе нули) из игрока убираются, как в исходном расширении. Имя остаётся всегда: ник «0» не пустой
 const removeEmptyObject = (object) => {
 	for (const prop of Object.getOwnPropertyNames(object)) {
+		if (prop === 'name') continue;
 		const value = object[prop];
 		if (value == false || value == null || String(value) === 'NaN' || (Array.isArray(value) && value.includes(NaN))) delete object[prop];
 	}
@@ -91,12 +100,13 @@ export function parseUser(user = {}, statuses = false) {
 		vkId: Number(user.vkId) || Number(user.id), // номер профиля
 		exp: Number(user.exp), // опыт
 		lvl: Number(user.lvl), // уровень
-		name: user.name || user.n, // имя
+		name: String(user.name ?? user.n ?? ''), // имя
 		avatar: Number(user.aid), // аватар
 		room: Number(user.room), // задний фон
-		date: [Number(user.bd) * 1000, Number(user.l_t) * 1000, Number(user.clan_d) * 1000], // [первый вход, последний вход, участие в гильдии]
-		hp: Number(user.end) + Number(user.endi), // выносливость
+		date: [Number(user.bd) * 1000 || 0, Number(user.l_t) * 1000 || 0, Number(user.clan_d) * 1000 || 0], // [первый вход, последний вход, участие в гильдии]; нет одного — остальные остаются
+		hp: (Number(user.end) || 0) + (Number(user.endi) || 0), // выносливость
 		dmg: Number(user.dmgi) || Number(user.dd), // урон
+		at: Date.now(), // когда получен ответ: от этого момента отсчитываются даты
 		guild: Number(user.clan_id) || false, // номер гильдии
 		rang: Number(user.clan_r) || false, // ранг в гильдии
 		premium: Number(user.va) === 1, // наличие премиума
@@ -108,7 +118,7 @@ export function parseUser(user = {}, statuses = false) {
 		chest: Number(user.a_c) || false, // сундук арены
 		...user.constants,
 	};
-	user.name = (user.name || '').replace(/\s/g, '').length ? user.name.trim() : `Player${user.id}`;
+	user.name = user.name.replace(/\s/g, '').length ? user.name.trim() : `Player${user.id}`;
 	if (statuses) {
 		user.name = statuses.nickBLOCK.includes(user.vkId) ? BAD_NAME : user.name;
 		user.name = Object.keys(statuses.nickCUSTOM).map((key) => parseInt(key)).includes(user.vkId) ? statuses.nickCUSTOM[user.vkId] : user.name;
@@ -189,7 +199,7 @@ function parseClan(clan = {}, statuses = false) {
 		treasury: [Number(clan.m1), Number(clan.m3)], // казна
 		guard: [Number(clan.wu1), Number(clan.wu2)], // стража
 		ram: [Number(clan.wu3), Number(clan.wu4)], // таран
-		builds: clan.bldngs.b.map((item) => Number(item.lvl)), // постройки
+		builds: asArray(clan.bldngs?.b).map((item) => Number(item.lvl)), // постройки
 		members: clan.mmbrs.u, // участники
 	};
 	clan.members = clan.members.map((user) => parseUser(user, statuses));
@@ -207,8 +217,8 @@ function parseClan(clan = {}, statuses = false) {
 function parseClanWar(war = {}, statuses = false) {
 	const units = asArray(war?.u);
 	const side = (number) => units.filter((user) => user.side == number).map((user) => (user.type == 5
-		? { id: user.id, name: user.n, aid: user.ava, constants: { dmg: user.dd } }
-		: { ...BOSSES.find((boss) => boss.id == user.id), dmg: user.dd, bot: true }));
+		? { id: user.id, name: user.n, aid: user.ava, constants: { dmg: Number(user.dd) || 0 } }
+		: { ...BOSSES.find((boss) => boss.id == user.id), dmg: Number(user.dd) || 0, bot: true }));
 	const attackers = units.filter((user) => user.side == 1 && user.type == 5).length;
 	const members = [side(1), side(2)].map((list) => list.map((user) => (!user.bot ? parseUser(user, statuses) : user)));
 	return {
@@ -221,7 +231,7 @@ function parseClanWar(war = {}, statuses = false) {
 	};
 }
 
-// Загрузка всего, что показывает блок. onHint — подсказка о текущем шаге, settings — какие секции включены.
+// Загрузка всего, что показывает блок. onHint — подсказка о текущем шаге, signal — отмена загрузки, settings — какие секции включены.
 // При ошибке бросает LoadError: у неё есть сообщение и список остальных серверов игрока (если успели получить).
 export class LoadError extends Error {
 	constructor(message, servers = null) {
@@ -231,8 +241,8 @@ export class LoadError extends Error {
 }
 
 // Статусы с сервера; последний удачный ответ хранится, и если сервер не ответил (перезапуск при выкладке, сбой), блок работает на нём
-async function loadStatuses() {
-	const fresh = await getData(STATUSES_URL);
+async function loadStatuses(signal) {
+	const fresh = await getData(STATUSES_URL, { signal });
 	if (fresh && typeof fresh === 'object' && Array.isArray(fresh.statuses)) {
 		chrome.storage.local.set({ [STATUS_CACHE_KEY]: fresh }).catch(() => {});
 		return fresh;
@@ -241,17 +251,22 @@ async function loadStatuses() {
 	return saved[STATUS_CACHE_KEY] ?? null;
 }
 
-export async function loadPlayer({ from, to, server: serverId, settings, onHint }) {
+export async function loadPlayer({ from, to, server: serverId, settings, onHint, signal }) {
 	let otherServers = null;
 	const fail = (message) => { throw new LoadError(message, otherServers); };
-	onHint('Получаем номер профиля');
-	if (!from && to) from = to;
+	// Каждый шаг начинается с проверки: блок могли закрыть, пока ждали прошлый ответ, и новые запросы только тратили бы лимит игры
+	const step = (text) => {
+		if (signal?.aborted) fail('Загрузка отменена');
+		onHint(text);
+	};
+	step('Получаем номер профиля');
 	// Номер просматриваемого профиля (to) нельзя подменять номером того, кто смотрит: если ВК его не отдал, блок покажет
-	// характеристики самого зрителя вместо владельца профиля. Лучше ошибка, чем чужие данные.
-	if (!from || !to) fail('Ошибка при получении номера профиля');
+	// характеристики самого зрителя вместо владельца профиля. Лучше ошибка, чем чужие данные. И наоборот: from пуст у гостя,
+	// который не вошёл во ВКонтакте, и считать его владельцем профиля нельзя, иначе он увидел бы скрытого игрока.
+	if (!to) fail('Ошибка при получении номера профиля');
 	// статусы (сервер Helper) и список серверов (сервер игры) не зависят друг от друга: запрашиваем одновременно
-	onHint('Получаем статусы и сервер');
-	let [status, hub] = await Promise.all([loadStatuses(), getData(`${HUB_URL}?api_uid=${to}&api_type=vk`)]);
+	step('Получаем статусы и сервер');
+	let [status, hub] = await Promise.all([loadStatuses(signal), getData(`${HUB_URL}?api_uid=${to}&api_type=vk`, { signal })]);
 	if (!status || typeof status !== 'object') fail('Ошибка при получении статусов');
 	if (status.statusBLOCK.includes(from)) fail('Для вас доступ к скрипту ограничен');
 	if (status.statuses[serverId - 1].statusINVISIBLE.includes(to) && from !== to && !status.statuses[serverId - 1].scriptADMIN.includes(from)) fail('Информация игрока скрыта');
@@ -279,8 +294,8 @@ export async function loadPlayer({ from, to, server: serverId, settings, onHint 
 	servers = servers.filter((item) => item !== server);
 	otherServers = servers;
 	if (!server) fail('Игрок не зарегистрирован на сервере');
-	onHint('Получаем информацию игрока');
-	let profile = await getData(`https://${server.link}udata.php?user=${to}`);
+	step('Получаем информацию игрока');
+	let profile = await getData(`https://${server.link}udata.php?user=${to}`, { signal });
 	if (/зарегистрирован/.exec(profile)) fail('Игрок не зарегистрирован на сервере');
 	if (!profile?.u) fail('Ошибка при чтении данных персонажа');
 	const gameUrl = (query) => `https://${server.link}game.php?api_uid=${status.api_vk_id}&UID=${status.api_vk_uid}&api_type=vk&api_id=${status.api_id}&auth_key=${status.api_vk_auth_key}&${query}&sslt=${status.api_vk_sslt}`;
@@ -300,14 +315,15 @@ export async function loadPlayer({ from, to, server: serverId, settings, onHint 
 	let clan = false;
 	if (settings.showGuild || settings.showGuildUpgrades || settings.showGuildPersonnel || settings.showGuildEvents || settings.showGuildDeposits) {
 		if (Number(profile.u.clan_id) !== 0) {
-			onHint('Получаем информацию гильдии');
-			const clanData = await getData(gameUrl(`i=49&t1=${profile.u.clan_id}`));
-			if (!clanData?.clan) fail('Ошибка при чтении данных гильдии');
-			clan = parseClan(clanData.clan, status);
+			step('Получаем информацию гильдии');
+			const clanData = await getData(gameUrl(`i=49&t1=${profile.u.clan_id}`), { signal });
+			// гильдия не загрузилась (сбой или она распущена): характеристики игрока всё равно показываем
+			clan = clanData?.clan ? parseClan(clanData.clan, status) : { failed: true };
 		}
 	}
-	onHint('Получаем информацию боя');
-	const fight = profile.fight ? parseFight(profile.fight, status) : false;
+	step('Получаем информацию боя');
+	// бой — вложенный элемент; значения разбираются как строки, и «0» вместо боя тоже не пустое
+	const fight = profile.fight && typeof profile.fight === 'object' ? parseFight(profile.fight, status) : false;
 	profile = parseUser(profile.u, status);
 	const banners = [
 		...status.statusRED.includes(to) ? [{

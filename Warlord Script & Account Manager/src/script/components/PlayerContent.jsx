@@ -92,7 +92,8 @@ const memberSorters = [
 ];
 
 function PlayerSections({ data, settings, open, onToggle }) {
-	const { profile, clan, fight, servers } = data;
+	const { profile, fight, servers } = data;
+	const clan = data.clan && !data.clan.failed ? data.clan : false;
 	const guildName = profile.guild ? (clan ? clan.name : profile.guild) : 'Нет гильдии';
 	return (
 		<>
@@ -114,14 +115,14 @@ function PlayerSections({ data, settings, open, onToggle }) {
 				onToggle={onToggle}
 				icon={<Icon20UserOutline />}
 				title="Характеристики игрока"
-				subtitle={`${profile.name}, ${numberSpaces(profile.dmg)} урона и ${numberSpaces(profile.hp * 15)} здоровья`}
+				subtitle={`${profile.name}, ${numberSpaces(profile.dmg)} урона и ${numberSpaces((profile.hp || 0) * 15)} здоровья`}
 			>
 				<Grid size="s">
 					<Stat label="номер профиля" after={<UserIcons user={profile} />} rich={<UserCard user={profile} />} value={<Link href={`https://vk.ru/id${profile.vkId}`} target="_blank">{profile.id}</Link>} />
 					<Stat label="никнейм" value={profile.name} />
 					<Stat label="уровень" value={numberSpaces(profile.lvl)} tip={<span>{numberSpaces(profile.exp)} опыта</span>} />
 					<Stat label="урон" value={numberSpaces(profile.dmg)} />
-					<Stat label="здоровье" value={numberSpaces(profile.hp * 15)} />
+					<Stat label="здоровье" value={numberSpaces((profile.hp || 0) * 15)} />
 					<Stat
 						label={profile.guild ? (clan ? 'гильдия' : 'номер гильдии') : 'гильдия'}
 						value={guildName}
@@ -133,6 +134,12 @@ function PlayerSections({ data, settings, open, onToggle }) {
 			</Section>
 			{settings.showSkills && <SkillsSection profile={profile} open={open.has('skills')} onToggle={onToggle} />}
 			{settings.showExtra && <ExtraSection profile={profile} open={open.has('extra')} onToggle={onToggle} />}
+			{data.clan?.failed && (
+				<>
+					<Separator padding />
+					<Footer>Не удалось загрузить данные гильдии</Footer>
+				</>
+			)}
 			{clan && (
 				<>
 					<Separator padding />
@@ -169,9 +176,9 @@ function SkillsSection({ profile, open, onToggle }) {
 			<Grid size="s">
 				<Stat label="урон" value={numberSpaces(profile.dmg)} tip={<span>Наносит {damage(profile.dmg)} по противнику</span>} />
 				<Stat label="выносливость" value={numberSpaces(endurance)} tip={<span>На {health((endurance || 0) * 15)} больше у персонажа</span>} />
-				<Stat label="свирепый удар" value={numberSpaces(ferocious)} tip={<span>Наносит {damage((ferocious || 0) * 5 + profile.dmg)} по противнику</span>} />
+				<Stat label="свирепый удар" value={numberSpaces(ferocious)} tip={<span>Наносит {damage((ferocious || 0) * 5 + (profile.dmg || 0))} по противнику</span>} />
 				<Stat label="блок щитом" value={numberSpaces(shield)} tip={<span>Блокирует {damage(shield || 0)} от противника</span>} />
-				<Stat label="невидимый удар" value={numberSpaces(invisible)} tip={<span>Наносит {damage((invisible || 0) * 7 + profile.dmg)} по противнику</span>} />
+				<Stat label="невидимый удар" value={numberSpaces(invisible)} tip={<span>Наносит {damage((invisible || 0) * 7 + (profile.dmg || 0))} по противнику</span>} />
 				<Stat label="мастер целитель" value={numberSpaces(healer)} tip={<span>Восстанавливает {health((healer || 0) * 3 + 250)} персонажу</span>} />
 			</Grid>
 		</Section>
@@ -196,8 +203,8 @@ function ExtraSection({ profile, open, onToggle }) {
 					value={numberSpaces(firstDays)}
 					tip={<span>{buildPhrase({ number: years, after: ['год', 'года', 'лет'] })} и {buildPhrase({ number: firstDays - 365 * years, after: days })}</span>}
 				/>
-				<Stat label="первый вход в игру" value={dateForm(parseDate(profile.date?.[0]), 'large')} tip={<span>{dateForm(parseDate(profile.date?.[0]))}</span>} />
-				<Stat label="последний вход в игру" value={dateForm(parseDate(profile.date?.[1]), 'large')} tip={<span>{dateForm(parseDate(profile.date?.[1]))}</span>} />
+				<Stat label="первый вход в игру" value={dateForm(parseDate(profile.date?.[0], profile.at), 'large')} tip={<span>{dateForm(parseDate(profile.date?.[0], profile.at))}</span>} />
+				<Stat label="последний вход в игру" value={dateForm(parseDate(profile.date?.[1], profile.at), 'large')} tip={<span>{dateForm(parseDate(profile.date?.[1], profile.at))}</span>} />
 				<Stat label="установленный фон" value={ROOMS[profile.room - 1]?.title || 'Не установлен'} />
 				<Stat label="текущая локация" value={REGIONS[profile.location - 1]?.title} tip={<span>Локация {profile.location} из {REGIONS.length}</span>} />
 				<Stat label="активный питомец" value={[{ title: 'Нет питомца' }, ...PETS][profile.pet]?.title || 'Не установлен'} />
@@ -205,8 +212,8 @@ function ExtraSection({ profile, open, onToggle }) {
 				<Stat label={numberForm(profile.cups || 0, ['кубок арены', 'кубка арены', 'кубков арены'])} value={numberSpaces(profile.cups || 0)} />
 				<Stat
 					label="лига арены"
-					value={[{ title: 'Нет лиги' }, ...LEAGUES][profile.league]?.title}
-					tip={<span>Сундук {profile.chest ? 'не собран' : 'собран'}<br />Уровень лиги {profile.league} из {LEAGUES.length - 1}</span>}
+					value={[{ title: 'Нет лиги' }, ...LEAGUES][profile.league || 0]?.title}
+					tip={<span>Сундук {profile.chest ? 'не собран' : 'собран'}<br />Уровень лиги {profile.league || 0} из {LEAGUES.length - 1}</span>}
 				/>
 			</Grid>
 		</Section>
@@ -547,6 +554,7 @@ export function Content({ from, to, server, settings, reloadKey, onServer, onLoa
 
 	useEffect(() => {
 		let alive = true;
+		const cancel = new AbortController();
 		setHint('Загружаем данные');
 		setError(null);
 		setData(null);
@@ -554,7 +562,7 @@ export function Content({ from, to, server, settings, reloadKey, onServer, onLoa
 		setOpen(new Set());
 		(async () => {
 			try {
-				const result = await loadPlayer({ from, to, server, settings, onHint: (text) => alive && setHint(text) });
+				const result = await loadPlayer({ from, to, server, settings, signal: cancel.signal, onHint: (text) => alive && setHint(text) });
 				if (!alive) return;
 				setData({ ...result, onServer });
 				// сначала раскрыты характеристики игрока и, если он в бою, состояние боя
@@ -566,7 +574,10 @@ export function Content({ from, to, server, settings, reloadKey, onServer, onLoa
 			}
 			if (alive) onLoaded?.();
 		})();
-		return () => { alive = false; };
+		return () => {
+			alive = false;
+			cancel.abort();
+		};
 	}, [to, server, reloadKey]);
 
 	if (data) {

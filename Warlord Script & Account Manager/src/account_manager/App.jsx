@@ -17,7 +17,7 @@ import { useSettings } from './hooks/useSettings.js';
 import { fixLayoutWidth } from './lib/layoutWidth.js';
 import { MIN_HEIGHT } from './lib/panelHost.js';
 import { groupDefaults, isSeeThrough, SETTINGS_GROUPS, showsNick } from './lib/settings.js';
-import { loadLegacyNoticed, saveLegacyNoticed } from './lib/storage.js';
+import { loadLegacyState, saveLegacyState } from './lib/storage.js';
 
 const ROW_HEIGHT = 30; // высота строки панели, см. .WarlordAccountManagerPanel__row в styles.css
 
@@ -227,11 +227,17 @@ function Manager({ host, layer, settingsApi, pageScheme }) {
 	};
 
 	// Бесшовный переход со старого расширения Warlord Script: его аккаунты забираем из его панели на странице
-	// и один раз сообщаем, что старое расширение больше не нужно.
+	// и один раз сообщаем, что старое расширение больше не нужно. Каждый профиль переносится один раз: старая панель остаётся на странице,
+	// и иначе удалённый из списка профиль возвращался бы при каждой загрузке игры.
 	const onLegacyFound = async (items) => {
-		const { added } = importAccounts(items);
-		if (!added && await loadLegacyNoticed()) return;
-		saveLegacyNoticed();
+		const state = await loadLegacyState();
+		if (!state) return;
+		const found = items.map((item) => item.id);
+		// перенос уже был, но номера тогда не запоминались: всё, что сейчас в старой панели, считаем перенесённым
+		const seen = state.seen || (state.noticed ? found : []);
+		const { added } = importAccounts(items.filter((item) => !seen.includes(item.id)));
+		saveLegacyState([...new Set([...seen, ...found])]);
+		if (!added && state.noticed) return;
 		showAlert((onClosed, key) => (
 			<Alert
 				key={key}

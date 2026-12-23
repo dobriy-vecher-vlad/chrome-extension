@@ -113,7 +113,14 @@ function readGameAuth(url, formData) {
 // Состояние хранилища держим в памяти: запросы игры идут часто, а менять нужно только то, что действительно изменилось
 let gameAuthState = null;
 let gameAuthChain = Promise.resolve();
+const GAME_AUTH_REFRESH = 10 * 60 * 1000; // время последнего входа (t) обновляется не чаще: игра шлёт запросы постоянно
 const gameAuthLive = new Map();
+// Service worker засыпает, и память обнуляется, а вкладки с игрой остаются: список открытых сначала поднимается из хранилища.
+// Все его изменения идут по очереди после этого
+let gameAuthLiveChain = chrome.storage.session.get(GAME_AUTH_LIVE_KEY).then((stored) => {
+	for (const [tabId, server] of Object.entries(stored[GAME_AUTH_LIVE_KEY] || {})) gameAuthLive.set(Number(tabId), server);
+}).catch(() => {});
+const withLive = (change) => { gameAuthLiveChain = gameAuthLiveChain.then(change).catch(() => {}); };
 
 async function loadGameAuth() {
 	if (!gameAuthState) gameAuthState = (await chrome.storage.local.get(GAME_AUTH_KEY))[GAME_AUTH_KEY] || {};
@@ -126,10 +133,16 @@ chrome.storage.onChanged.addListener((changes, area) => {
 async function saveGameAuth(found) {
 	const state = await loadGameAuth();
 	const before = state[found.server];
-	if (before && before.login === found.login && before.password === found.password) return;
+	const same = Boolean(before && before.login === found.login && before.password === found.password);
+	if (same && Date.now() - (before.t || 0) < GAME_AUTH_REFRESH) return;
 	// Аккаунт удалили в попапе, а игра всё ещё открыта и шлёт те же данные: возвращать его не нужно
 	const ignored = (await chrome.storage.session.get(GAME_AUTH_IGNORED_KEY))[GAME_AUTH_IGNORED_KEY] || {};
 	if (ignored[found.server] === `${found.login}|${found.password}`) return;
+	// В игру вошли под другими данными: запрет на удалённый аккаунт больше не нужен, он может вернуться при следующем входе
+	if (ignored[found.server]) {
+		const { [found.server]: removed, ...rest } = ignored; // eslint-disable-line no-unused-vars
+		await chrome.storage.session.set({ [GAME_AUTH_IGNORED_KEY]: rest });
+	}
 	const record = { login: found.login, password: found.password, t: Date.now() };
 	gameAuthState = { ...state, [found.server]: record };
 	await chrome.storage.local.set({ [GAME_AUTH_KEY]: gameAuthState });
@@ -149,13 +162,12 @@ const GAME_BADGES = {
 	fs: ['FS', '#0557EF'],
 };
 
-function saveLive() {
-	chrome.storage.session.set({ [GAME_AUTH_LIVE_KEY]: Object.fromEntries(gameAuthLive) }).catch(() => {});
-}
-function rememberLive(tabId, server) {
+const saveLive = () => chrome.storage.session.set({ [GAME_AUTH_LIVE_KEY]: Object.fromEntries(gameAuthLive) });
+const forgetLive = (tabId) => withLive(() => (gameAuthLive.delete(tabId) ? saveLive() : undefined));
+async function rememberLive(tabId, server) {
 	if (gameAuthLive.get(tabId) === server) return;
 	gameAuthLive.set(tabId, server);
-	saveLive();
+	await saveLive();
 	const badge = GAME_BADGES[server];
 	if (badge) {
 		chrome.action.setBadgeText({ tabId, text: badge[0] }).catch(() => {});
@@ -163,14 +175,22 @@ function rememberLive(tabId, server) {
 		chrome.action.setBadgeTextColor({ tabId, color: '#FFFFFF' }).catch(() => {});
 	}
 }
-chrome.tabs.onRemoved.addListener((tabId) => {
-	if (gameAuthLive.delete(tabId)) saveLive();
-});
+chrome.tabs.onRemoved.addListener(forgetLive);
 // Вкладка перешла на другую страницу (или перезагрузилась): Chrome сбрасывает её значок сам, а отметка «игра открыта» должна
 // появиться заново с первым запросом игры
 chrome.webNavigation.onCommitted.addListener(({ tabId, frameId }) => {
-	if (frameId === 0 && gameAuthLive.delete(tabId)) saveLive();
+	if (frameId === 0) forgetLive(tabId);
 });
+// ВК — SPA: со страницы игры уходят и без перезагрузки, тогда значок убираем сами
+const VK_GAME_PATH = /^(?:\/games)?\/app5536422(?:_\d+)?(?:\/|$)/;
+chrome.webNavigation.onHistoryStateUpdated.addListener(({ tabId, frameId, url }) => {
+	if (frameId !== 0 || VK_GAME_PATH.test(new URL(url).pathname)) return;
+	withLive(async () => {
+		if (!gameAuthLive.delete(tabId)) return;
+		await saveLive();
+		await chrome.action.setBadgeText({ tabId, text: '' });
+	});
+}, { url: [{ hostEquals: 'vk.ru' }] });
 
 // Запросы самого расширения и Warlord Helper (он читает чужие данные служебными «пустыми» аккаунтами) не считаются.
 // Клиент игры грузится с разных адресов (на ВК с geronimo.su, на Яндексе, OK и VK Play с адресов площадок), поэтому источник
@@ -187,7 +207,7 @@ chrome.webRequest.onBeforeRequest.addListener((details) => {
 		}
 		const found = readGameAuth(new URL(details.url), details.requestBody && details.requestBody.formData);
 		if (!found) return;
-		rememberLive(details.tabId, found.server);
+		withLive(() => rememberLive(details.tabId, found.server));
 		gameAuthChain = gameAuthChain.then(() => saveGameAuth(found)).catch(() => {});
 	} catch { /* чужой или неразборчивый адрес */ }
 }, { urls: ['https://*.geronimo.su/*'] }, ['requestBody']);

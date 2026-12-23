@@ -21,12 +21,14 @@ function Block({ layer, path }) {
 	const colorScheme = useContext(SchemeContext);
 	const ids = useProfileIds(path);
 	const [settings, updateSettings] = useScriptSettings();
-	const [stats, setStats] = useState(null); // null — исходный вид, иначе { reload } — данные загружаются или показаны
+	const [stats, setStats] = useState(null); // null — исходный вид, иначе { reload, server } — данные загружаются или показаны
 	const [busy, setBusy] = useState(false);
 	const [spin, setSpin] = useState(false); // значок «Обновить» делает один оборот
 	const needsReload = useRef(false);
 	const ready = Boolean(ids && settings);
 	const currentServer = settings?.selectedServer; // выбранный сервер хранится в настройках: его меняют и в окне настроек, и строкой другого сервера
+	// Настройки общие для всех вкладок, поэтому сервер показанных данных запоминается в stats: выбор сервера в одной вкладке не должен
+	// заново загружать блоки, открытые в других
 
 	// Окно настроек открывает менеджер модальных окон VKUI; настройки оно получает через контекст
 	const [modals, modalHolder] = useModalManager({ noFocusToDialog: true });
@@ -44,20 +46,21 @@ function Block({ layer, path }) {
 	const onSettingsClosed = () => {
 		if (needsReload.current && stats) {
 			setBusy(true);
-			setStats({ reload: Date.now() });
+			setStats({ reload: Date.now(), server: currentServer });
 		}
 		needsReload.current = false;
 	};
 	const load = () => {
 		if (busy) return;
 		setBusy(true);
-		setStats({ reload: Date.now() });
+		setStats({ reload: Date.now(), server: stats?.server ?? currentServer });
 	};
 	// на стартовом виде: следующий по кругу сервер
 	const nextServer = () => updateSettings({ selectedServer: (currentServer % SERVER_TITLES.length) + 1 });
 	const selectServer = (id) => {
 		updateSettings({ selectedServer: id });
 		setBusy(true);
+		setStats({ reload: Date.now(), server: id });
 	};
 
 	return (
@@ -96,7 +99,7 @@ function Block({ layer, path }) {
 				<Content
 					from={ids.from}
 					to={ids.to}
-					server={currentServer}
+					server={stats.server}
 					settings={settings}
 					reloadKey={stats.reload}
 					onServer={selectServer}

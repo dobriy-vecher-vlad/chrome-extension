@@ -5,7 +5,12 @@
 const KEY = 'profile';
 const STORAGE_KEY = 'warlord-account-manager-profile';
 
-const readParams = () => new URLSearchParams(location.hash.replace(/^#/, ''));
+// Хэш разбирается на части вручную, а не через URLSearchParams: тот перекодировал бы чужие части («#/page» стало бы «#%2Fpage=»)
+const readParts = () => {
+	const hash = location.hash.replace(/^#/, '');
+	return hash ? hash.split('&') : [];
+};
+const isOurs = (part) => part.startsWith(`${KEY}=`);
 const toId = (value) => (value && /^\d+$/.test(value) ? Number(value) : null);
 
 function readStored() {
@@ -21,17 +26,16 @@ function writeStored(id) {
 
 // id из адреса, а если там пусто, из sessionStorage; null, если нигде нет
 export function readProfileHash() {
-	return toId(readParams().get(KEY)) ?? readStored();
+	return toId(readParts().find(isOurs)?.slice(KEY.length + 1)) ?? readStored();
 }
 
 // id — записать, null — убрать. replaceState: история вкладки не растёт и страница ВК не получает hashchange.
 export function writeProfileHash(id) {
 	const value = id ?? null;
 	writeStored(value);
-	const params = readParams();
-	if (value === null) params.delete(KEY);
-	else params.set(KEY, String(value));
-	const hash = params.toString();
+	const parts = readParts().filter((part) => !isOurs(part));
+	if (value !== null) parts.push(`${KEY}=${value}`);
+	const hash = parts.join('&');
 	const next = `${location.pathname}${location.search}${hash ? `#${hash}` : ''}`;
 	if (next === `${location.pathname}${location.search}${location.hash}`) return;
 	try { history.replaceState(history.state, '', next); } catch { /* адрес не обновился, аккаунт всё равно сменён */ }

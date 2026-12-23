@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { checkCredentials, loadGameStats, loadPreview, loadVkProfiles } from '../lib/gameApi.js';
-import { ACCOUNT_MANAGER_SETTINGS_KEY, ACCOUNTS_KEY, IMAGE_CACHE_PREFIX, LEGACY_NOTICE_KEY, PANEL_BACKGROUND_IMAGE_KEY } from '../../shared/lib/storageKeys.js';
+import { ACCOUNT_MANAGER_SETTINGS_KEY, ACCOUNTS_KEY, IMAGE_CACHE_PREFIX, PANEL_BACKGROUND_IMAGE_KEY } from '../../shared/lib/storageKeys.js';
 import { isSeparator, loadAccounts, newSeparator, onAccountsChanged, saveAccounts, toStored } from '../lib/storage.js';
 import { parseSrc, patchSrc } from '../lib/gameFrameSrc.js';
 import { readProfileHash, writeProfileHash } from '../lib/profileHash.js';
 import { getGameFrame } from './useGameFrame.js';
+
+// Список в том виде, в каком его сравнивают: поля в одном порядке. chrome.storage возвращает ключи по алфавиту, поэтому строки
+// из хранилища и из памяти напрямую никогда не совпали бы
+const serialize = (value) => JSON.stringify((Array.isArray(value) ? value : []).filter(Boolean).map(toStored));
 
 // Список аккаунтов, текущий аккаунт и все действия над ними.
 // gameData — нужны ли данные игры (ник и/или игровая аватарка в строках), vkPhotos — нужны ли фото из ВК (аватарка «ВКонтакте»).
@@ -32,6 +36,9 @@ export function useAccounts({ gameData = true, vkPhotos = true } = {}) {
 	const restoreUntil = useRef(0);
 	const restoring = useRef(false); // переключение сделано самим восстановлением, а не пользователем
 	const [nativeTick, setNativeTick] = useState(0); // растёт, когда ВК выставил фрейму родной адрес в окне восстановления
+	const written = useRef([]); // свои записи, которые ещё не вернулись событием хранилища
+	const saved = useRef(null); // что сейчас лежит в хранилище, насколько мы знаем: то же самое повторно не пишем
+	const revision = useRef(0); // растёт с каждой своей записью: по ней видно, что список изменился, пока читалось хранилище
 	const clearing = useRef(false);
 	const refreshing = useRef(false);
 	const refreshAgain = useRef(false);
@@ -39,7 +46,13 @@ export function useAccounts({ gameData = true, vkPhotos = true } = {}) {
 	const commit = useCallback((next, persist = true) => {
 		list.current = next;
 		setAccounts(next);
-		if (persist) saveAccounts(next);
+		if (!persist) return;
+		const json = serialize(next);
+		if (json === saved.current) return; // запись того же значения события не даёт, и ждать её возвращения нельзя
+		saved.current = json;
+		written.current = [...written.current, json].slice(-50);
+		revision.current += 1;
+		saveAccounts(next);
 	}, []);
 
 	const patch = useCallback((id, fields) => {
@@ -47,7 +60,13 @@ export function useAccounts({ gameData = true, vkPhotos = true } = {}) {
 	}, [commit]);
 
 	const reload = useCallback(async () => {
-		const stored = await loadAccounts();
+		let stored;
+		let started;
+		do { // пока читали, список изменили здесь: прочитанное уже устарело
+			started = revision.current;
+			stored = await loadAccounts();
+		} while (started !== revision.current);
+		saved.current = serialize(stored);
 		const previous = new Map(list.current.map((a) => [a.id, a]));
 		commit(stored.map((a) => ({ ...a, missing: previous.get(a.id)?.missing, dmg: previous.get(a.id)?.dmg, hp: previous.get(a.id)?.hp, servers: previous.get(a.id)?.servers })), false);
 	}, [commit]);
@@ -57,8 +76,15 @@ export function useAccounts({ gameData = true, vkPhotos = true } = {}) {
 		// Своя же запись возвращается событием, и перечитывать её нельзя: между двумя быстрыми записями это откатило бы
 		// список к промежуточному виду, и следующая запись затёрла бы свежие данные. Перечитываем только чужие изменения.
 		return onAccountsChanged((value) => {
+			const json = serialize(value);
+			const own = written.current.indexOf(json);
+			if (own >= 0) {
+				written.current.splice(own, 1);
+				return;
+			}
 			if (clearing.current) return; // идёт очистка: промежуточное «пусто» из хранилища не должно затереть оставленный аккаунт
-			if (JSON.stringify(value) !== JSON.stringify(list.current.map(toStored))) reload();
+			saved.current = json;
+			reload();
 		});
 	}, [reload]);
 
@@ -296,14 +322,16 @@ export function useAccounts({ gameData = true, vkPhotos = true } = {}) {
 
 	// Очистка данных панели аккаунтов (аккаунты, её настройки, картинка фона, кэш картинок). Ключи перечислены явно, а не
 	// «всё, кроме»: в том же хранилище лежат логины и пароли игры (gameAuth, gameAuthIgnored) и настройки Warlord Script,
-	// и очистка панели не должна их стирать. Аккаунт, под которым открыт сам ВК, остаётся: он берётся из адреса игры
+	// и очистка панели не должна их стирать. Отметки о переносе из старого расширения тоже остаются, иначе при следующей загрузке
+	// игры оттуда вернулись бы только что удалённые профили. Аккаунт, под которым открыт сам ВК, остаётся: он берётся из адреса игры
 	// и появился бы снова при следующей загрузке страницы.
 	const clearAll = useCallback(async () => {
 		clearing.current = true;
 		try {
 			const images = Object.keys(await chrome.storage.local.get(null)).filter((key) => key.startsWith(IMAGE_CACHE_PREFIX));
-			await chrome.storage.local.remove([ACCOUNTS_KEY, ACCOUNT_MANAGER_SETTINGS_KEY, PANEL_BACKGROUND_IMAGE_KEY, LEGACY_NOTICE_KEY, ...images]);
+			await chrome.storage.local.remove([ACCOUNTS_KEY, ACCOUNT_MANAGER_SETTINGS_KEY, PANEL_BACKGROUND_IMAGE_KEY, ...images]);
 		} catch { /* расширение перезагружено */ }
+		saved.current = null; // список из хранилища удалён: оставшийся аккаунт нужно записать, даже если он был единственным
 		const own = session.current;
 		commit(own ? [{ id: own.id, authKey: own.authKey }] : []);
 		setTimeout(() => { clearing.current = false; }, 300); // события хранилища о самой очистке придут чуть позже
