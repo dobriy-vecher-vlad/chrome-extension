@@ -1,86 +1,58 @@
-import { SERVERS, loadSettings, saveSettings } from "./servers.js";
+import { addLight } from "./light.js";
+import { SERVERS, getIcons, loadSettings } from "./servers.js";
 
 // Аватар официального канала YouTube, одинаковый на всех серверах
 const PROBE_PATH = "/dGNn7Pvba_vNjZOsQ7mgIBxiRipRV6hresM8ZsYP3fwvEBULYUip7cXyBUa3nx0HK7OwCRYd4w=s400-c-k-c0x00ffffff-no-rj";
 const PROBE_TIMEOUT = 8000;
 
 const t = chrome.i18n.getMessage;
+const icon = document.getElementById("icon");
+const logo = document.getElementById("logo");
 const enabledInput = document.getElementById("enabled");
 const serversBox = document.getElementById("servers");
-const hint = document.getElementById("hint");
 const checkButton = document.getElementById("check");
+const rowTemplate = document.getElementById("server");
 
 const rows = new Map();
-const results = new Map();
-let settings = await loadSettings();
-let changed = false;
-let failed = false;
+const settings = await loadSettings();
 
 function createRow({ id, host }) {
-	const label = document.createElement("label");
-	const input = document.createElement("input");
-	const name = document.createElement("span");
-	const status = document.createElement("span");
+	const row = rowTemplate.content.firstElementChild.cloneNode(true);
+	const input = row.querySelector("input");
 
-	label.className = "server";
-	input.type = "radio";
-	input.name = "server";
-	input.value = id;
 	input.addEventListener("change", () => update({ server: id }));
-	name.className = "host";
-	name.textContent = host;
-	status.className = "status";
+	row.querySelector(".label").textContent = host;
 
-	label.append(input, name, status);
-	serversBox.append(label);
-	rows.set(id, { input, status });
-}
-
-function getHint() {
-	if (failed)
-		return t("saveFailed");
-	if (!settings.enabled)
-		return t("turnedOff");
-	if (results.get(settings.server) === false)
-		return t([...results.values()].some(Boolean) ? "chooseAnother" : "allFailed");
-
-	return t(changed ? "reloadPage" : "working");
+	addLight(row);
+	serversBox.append(row);
+	rows.set(id, { input, status: row.querySelector(".status") });
 }
 
 function render() {
+	icon.src = getIcons(settings.enabled)[48];
+	logo.title = t(settings.enabled ? "turnOff" : "turnOn");
 	enabledInput.checked = settings.enabled;
 	serversBox.disabled = !settings.enabled;
-
-	for (const [id, { input, status }] of rows) {
-		const result = results.get(id);
-
-		input.checked = id === settings.server;
-		status.classList.toggle("ok", result === true);
-		status.classList.toggle("fail", result === false);
-		status.textContent = t(result === undefined ? "checking" : result ? "available" : "unavailable");
-	}
-
-	hint.textContent = getHint();
+	rows.get(settings.server).input.checked = true;
 }
 
-async function update(patch) {
-	const next = { ...settings, ...patch };
-
-	try {
-		await saveSettings(next);
-		settings = next;
-		changed = true;
-		failed = false;
-	} catch (error) {
-		console.error(error);
-		failed = true;
-	}
-
+function update(patch) {
+	Object.assign(settings, patch);
+	chrome.storage.local.set(patch);
 	render();
+}
+
+function setStatus(id, state) {
+	const { status } = rows.get(id);
+
+	status.className = `status ${state}`;
+	status.textContent = t(state);
 }
 
 // Картинку скачиваем целиком: при замедлении соединение открывается, но файл не доходит
 async function probe({ id, host }) {
+	setStatus(id, "checking");
+
 	try {
 		const response = await fetch(`https://${host}${PROBE_PATH}`, {
 			cache: "no-store",
@@ -88,28 +60,39 @@ async function probe({ id, host }) {
 			signal: AbortSignal.timeout(PROBE_TIMEOUT),
 		});
 
-		await response.arrayBuffer();
-		results.set(id, true);
-	} catch {
-		results.set(id, false);
-	}
+		// 404 значит, что канал сменил аватар, сам сервер при этом работает
+		if (!response.ok && response.status !== 404)
+			throw new Error(response.status);
 
-	render();
+		await response.arrayBuffer();
+		setStatus(id, "available");
+	} catch {
+		setStatus(id, "unavailable");
+	}
 }
 
 async function checkServers() {
-	checkButton.disabled = true;
-	results.clear();
-	render();
+	// Не disabled: отключённая кнопка теряет фокус клавиатуры
+	if (checkButton.ariaBusy === "true")
+		return;
+
+	checkButton.ariaBusy = "true";
 	await Promise.all(SERVERS.map(probe));
-	checkButton.disabled = false;
+	checkButton.ariaBusy = "false";
 }
 
-document.documentElement.lang = chrome.i18n.getUILanguage();
+document.documentElement.lang = t("lang");
 for (const element of document.querySelectorAll("[data-i18n]"))
 	element.textContent = t(element.dataset.i18n);
 
+enabledInput.setAttribute("aria-label", t("replace"));
+serversBox.setAttribute("aria-label", t("serverTitle"));
+
 SERVERS.forEach(createRow);
+addLight(checkButton);
+addLight(logo);
 enabledInput.addEventListener("change", () => update({ enabled: enabledInput.checked }));
 checkButton.addEventListener("click", checkServers);
+
+render();
 checkServers();

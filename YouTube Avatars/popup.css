@@ -1,148 +1,275 @@
+@font-face {
+	font-family: Roboto;
+	font-weight: 400 700;
+	src: url(fonts/roboto-cyrillic.woff2) format('woff2');
+	unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+	font-family: Roboto;
+	font-weight: 400 700;
+	src: url(fonts/roboto-latin.woff2) format('woff2');
+	unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212;
+}
+/* Открытая замена YouTube Marquee. В файле только буквы названия «YouTube Avatars» */
+@font-face {
+	font-family: 'Roboto Flex Title';
+	font-weight: 700;
+	font-stretch: 50%;
+	src: url(fonts/roboto-flex-title.woff2) format('woff2');
+}
+
+/* Цвета, размеры и анимации сняты с меню YouTube */
 :root {
-	--bg: #f4f5f7;
-	--card: #ffffff;
-	--text: #1d1f23;
-	--muted: #6b7280;
-	--line: #e5e7eb;
-	--accent: #e60000;
-	--ok: #15803d;
-	--fail: #c2410c;
+	--background: #ffffff;
+	--text: #0f0f0f;
+	--muted: #606060;
+	--fill: rgba(0, 0, 0, 0.05);
+	--rim: rgba(9, 9, 10, 0.05);
+	--accent: #ff0033;
+	--ok: #107516;
+	--fail: #cc0000;
+	--touch: 252, 222, 227;
+	--touch-alpha: 1;
+	--ease-grow: cubic-bezier(0.4, 0, 0, 1);
+	--ease-fill: cubic-bezier(0.25, 1, 0.8, 1);
 }
 @media (prefers-color-scheme: dark) {
 	:root {
-		--bg: #141517;
-		--card: #1d1f22;
-		--text: #e8e9eb;
-		--muted: #9aa0a8;
-		--line: #3a3e44;
-		--accent: #ff3b3b;
-		--ok: #4ade80;
-		--fail: #fb923c;
+		--background: #0f0f0f;
+		--text: #f1f1f1;
+		--muted: #aaaaaa;
+		--fill: rgba(255, 255, 255, 0.1);
+		--rim: rgba(248, 248, 250, 0.05);
+		--ok: #2ba640;
+		--fail: #ff4e45;
+		--touch: 244, 148, 171;
+		--touch-alpha: 0.25;
 	}
 }
 * {
 	box-sizing: border-box;
 }
 body {
-	width: 320px;
+	display: flow-root;
+	width: 352px;
 	margin: 0;
-	padding: 14px;
-	background: var(--bg);
+	background: var(--background);
 	color: var(--text);
-	font: 14px/1.4 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+	font: 14px/20px Roboto, Arial, sans-serif;
+	user-select: none;
 }
-.header {
-	display: flex;
-	align-items: center;
-	gap: 10px;
-	cursor: pointer;
+svg {
+	flex: none;
+	width: 24px;
+	height: 24px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.5;
+	stroke-linecap: round;
+	stroke-linejoin: round;
 }
-.title {
-	flex: 1;
-	font-size: 16px;
-	font-weight: 600;
-}
-.switch {
-	appearance: none;
-	position: relative;
-	width: 38px;
-	height: 22px;
-	margin: 0;
-	border-radius: 11px;
-	background: var(--muted);
-	cursor: pointer;
-	transition: background 0.15s;
-}
-.switch::before {
-	content: '';
-	position: absolute;
-	top: 3px;
-	left: 3px;
-	width: 16px;
-	height: 16px;
-	border-radius: 50%;
-	background: #ffffff;
-	transition: transform 0.15s;
-}
-.switch:checked {
-	background: var(--accent);
-}
-.switch:checked::before {
-	transform: translateX(16px);
-}
-.card {
+
+fieldset {
 	min-width: 0;
-	margin: 12px 0 0;
-	padding: 0;
+	min-height: 168px;
+	margin: 0;
+	padding: 0 12px;
 	border: 0;
+	transition: opacity 0.2s;
 }
-.card:disabled {
-	opacity: 0.55;
+fieldset:disabled {
+	opacity: 0.5;
 }
-legend {
-	padding: 0 0 6px;
-	color: var(--muted);
-	font-size: 13px;
-}
-.server {
+.row {
+	position: relative;
+	isolation: isolate;
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	padding: 9px 12px;
-	background: var(--card);
-	border: 1px solid var(--line);
-	border-bottom-width: 0;
+	gap: 12px;
+	height: 40px;
+	margin-bottom: 2px;
+	padding: 0 12px;
+	border-radius: 9999px;
 	cursor: pointer;
 }
-.server:first-of-type {
-	border-radius: 12px 12px 0 0;
+.row > svg,
+.row > img {
+	transition: scale 0.1s var(--ease-grow);
 }
-.server:last-of-type {
-	border-bottom-width: 1px;
-	border-radius: 0 0 12px 12px;
+.row input {
+	position: absolute;
+	opacity: 0;
+	pointer-events: none;
 }
-.card:disabled .server {
-	cursor: default;
-}
-.server input {
-	margin: 0;
-	accent-color: var(--accent);
-}
-.host {
+.label {
 	flex: 1;
-	font-size: 13px;
+}
+#logo {
+	justify-content: center;
+	gap: 10px;
+	width: fit-content;
+	margin: 10px auto;
+	padding: 0 16px;
+	font: 700 20px/28px 'Roboto Flex Title', Roboto, Arial, sans-serif;
+	transition: color 0.2s;
+}
+#logo:not(:has(:checked)) {
+	color: var(--muted);
+}
+.filled {
+	display: none;
+	fill: currentColor;
+	stroke: none;
+}
+.server:has(:checked) {
+	background: var(--fill);
+	box-shadow: inset 0 0 0 0.5px var(--rim);
+	font-weight: 500;
+}
+.server:has(:checked) .filled {
+	display: inline;
+}
+.server:has(:checked) .outline {
+	display: none;
 }
 .status {
+	display: flex;
+	align-items: center;
+	gap: 6px;
 	color: var(--muted);
 	font-size: 12px;
+	font-weight: 400;
 	white-space: nowrap;
 }
-.status.ok {
-	color: var(--ok);
+.status::before {
+	content: '';
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: currentColor;
 }
-.status.fail {
+.status.available::before {
+	background: var(--ok);
+}
+.status.unavailable {
 	color: var(--fail);
 }
-.hint {
-	margin: 10px 0;
-	color: var(--muted);
-	font-size: 13px;
+
+.footer {
+	padding: 10px 12px 12px;
 }
 button {
+	position: relative;
+	isolation: isolate;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
 	width: 100%;
-	padding: 8px 12px;
-	border: 1px solid var(--line);
-	border-radius: 10px;
-	background: var(--card);
+	height: 36px;
+	padding: 0 16px;
+	border: 0;
+	border-radius: 18px;
+	background: var(--fill);
 	color: inherit;
 	font: inherit;
+	font-weight: 500;
 	cursor: pointer;
+	transition: background-color 0.4s var(--ease-fill);
 }
-button:disabled {
+button[aria-busy='true'] {
 	color: var(--muted);
 	cursor: default;
 }
-:focus-visible {
+button[aria-busy='true'] svg {
+	animation: spin 1s linear infinite;
+}
+@keyframes spin {
+	to {
+		rotate: 360deg;
+	}
+}
+
+/* Стекло: подложка и пятно света, которое следует за курсором */
+.light {
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	overflow: hidden;
+	border-radius: inherit;
+	pointer-events: none;
+	transition: scale 0.1s var(--ease-grow);
+}
+.light::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	background: var(--fill);
+	opacity: 0;
+	transition: opacity 0.4s var(--ease-fill);
+}
+.light-hover,
+.light-touch {
+	position: absolute;
+	border-radius: 50%;
+	opacity: 0;
+	transform: translate(-50%, -50%);
+}
+.light-hover {
+	width: 100px;
+	height: 100px;
+	background: radial-gradient(circle, #ffffff 0, rgba(255, 255, 255, 0.5) 50%, rgba(255, 255, 255, 0.15) 80%, transparent 100%);
+	filter: blur(32px);
+	transition: opacity 0.3s;
+}
+.light-touch {
+	background: radial-gradient(
+		circle,
+		rgba(var(--touch), var(--touch-alpha)) 0,
+		rgba(var(--touch), calc(var(--touch-alpha) * 0.6)) 35%,
+		rgba(var(--touch), calc(var(--touch-alpha) * 0.15)) 70%,
+		transparent 100%
+	);
+	filter: blur(24px);
+}
+.row:not(fieldset:disabled *):hover .light::before,
+button:not([aria-busy='true']):hover .light::before {
+	opacity: 1;
+}
+.row:not(fieldset:disabled *):hover .light-hover,
+button:not([aria-busy='true']):hover .light-hover {
+	opacity: 0.2;
+}
+.row:not(fieldset:disabled *):active .light-hover,
+button:not([aria-busy='true']):active .light-hover {
+	opacity: 0.35;
+	transition-duration: 0.04s;
+}
+fieldset:disabled .server {
+	cursor: default;
+}
+.row:has(:focus-visible),
+button:focus-visible {
 	outline: 2px solid var(--accent);
-	outline-offset: 2px;
+	outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.row:not(fieldset:disabled *, .server:has(:checked)):hover .light {
+		scale: 1.03;
+		transition-duration: 0.15s;
+	}
+	.row:not(fieldset:disabled *):hover > :is(svg, img) {
+		scale: 1.06;
+		transition-duration: 0.15s;
+	}
+	.row:not(fieldset:disabled *, .server:has(:checked)):active .light {
+		scale: 1;
+		transition-duration: 0.1s;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	button[aria-busy='true'] svg {
+		animation: none;
+	}
 }

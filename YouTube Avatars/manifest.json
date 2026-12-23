@@ -1,10 +1,10 @@
 {
 	"manifest_version": 3,
 	"name": "YouTube Avatars",
-	"version": "1.1.0",
+	"version": "1.1.1",
 	"description": "__MSG_description__",
 	"default_locale": "en",
-	"minimum_chrome_version": "103",
+	"minimum_chrome_version": "105",
 	"action": {
 		"default_icon": {
 			"16": "icon.png",

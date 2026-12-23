@@ -1,6 +1,18 @@
 {
+	"lang": {
+		"message": "en"
+	},
 	"description": {
 		"message": "Returns avatars to YouTube without additional actions."
+	},
+	"replace": {
+		"message": "Avatar replacement"
+	},
+	"turnOn": {
+		"message": "Turn avatar replacement on"
+	},
+	"turnOff": {
+		"message": "Turn avatar replacement off"
 	},
 	"serverTitle": {
 		"message": "Load avatars from"
@@ -16,23 +28,5 @@
 	},
 	"checkAgain": {
 		"message": "Check again"
-	},
-	"working": {
-		"message": "Avatars are loaded from the selected server."
-	},
-	"reloadPage": {
-		"message": "Reload the YouTube page to see the changes."
-	},
-	"turnedOff": {
-		"message": "The extension is off, YouTube loads avatars on its own."
-	},
-	"chooseAnother": {
-		"message": "The selected server is unavailable, choose another one."
-	},
-	"allFailed": {
-		"message": "No server is available. Check your internet connection."
-	},
-	"saveFailed": {
-		"message": "Could not save the setting. Please try again."
 	}
 }

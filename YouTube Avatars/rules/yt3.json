@@ -1,7 +1,6 @@
 [
 	{
 		"id": 1,
-		"priority": 1,
 		"action": {
 			"type": "redirect",
 			"redirect": {
@@ -15,6 +14,22 @@
 			"requestDomains": ["yt3.googleusercontent.com"],
 			"initiatorDomains": ["youtube.com", "youtube-nocookie.com"],
 			"resourceTypes": ["image"]
+		}
+	},
+	{
+		"id": 2,
+		"action": {
+			"type": "redirect",
+			"redirect": {
+				"transform": {
+					"scheme": "https",
+					"host": "yt3.ggpht.com"
+				}
+			}
+		},
+		"condition": {
+			"requestDomains": ["yt3.googleusercontent.com"],
+			"resourceTypes": ["main_frame"]
 		}
 	}
 ]

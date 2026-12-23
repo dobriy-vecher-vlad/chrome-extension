@@ -8,6 +8,12 @@ export const SERVERS = [
 
 const DEFAULTS = { enabled: true, server: "yt4" };
 
+export function getIcons(enabled) {
+	const name = enabled ? "icon" : "icon-off";
+
+	return { 16: `/${name}.png`, 48: `/${name}-48.png` };
+}
+
 export async function loadSettings() {
 	const settings = await chrome.storage.local.get(DEFAULTS);
 
@@ -15,18 +21,4 @@ export async function loadSettings() {
 		settings.server = DEFAULTS.server;
 
 	return settings;
-}
-
-export async function applySettings({ enabled, server }) {
-	const active = enabled ? [server] : [];
-
-	await chrome.declarativeNetRequest.updateEnabledRulesets({
-		enableRulesetIds: active,
-		disableRulesetIds: SERVERS.map(({ id }) => id).filter((id) => !active.includes(id)),
-	});
-}
-
-export async function saveSettings(settings) {
-	await applySettings(settings);
-	await chrome.storage.local.set(settings);
 }
