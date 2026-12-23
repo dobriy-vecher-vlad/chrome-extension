@@ -10,8 +10,9 @@ export const numberForm = (number, titles) => {
 	return titles[(number % 100 > 4 && number % 100 < 20) ? 2 : cases[(number % 10 < 5) ? number % 10 : 5]];
 };
 
-// Дата, которая была ms миллисекунд назад
-export const parseDate = (ms = 0) => new Date(new Date() - ms);
+// Дата, которая была за ms миллисекунд до момента at (когда получен ответ сервера). Без at отсчёт шёл бы от каждой перерисовки,
+// и дата уползала бы вперёд, пока страница открыта
+export const parseDate = (ms = 0, at = Date.now()) => new Date(at - ms);
 
 export const dateForm = (ms = 0, format) => (format === 'large'
 	? new Date(ms).toLocaleString('ru', { year: 'numeric', month: 'long', day: 'numeric' })

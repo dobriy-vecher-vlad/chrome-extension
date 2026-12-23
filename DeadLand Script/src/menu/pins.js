@@ -98,6 +98,7 @@ import appIcon from '@vkontakte/icons/src/svg/20/services_outline_20.svg' with {
 	} catch { /* хранилище недоступно */ }
 	const groups = new Map(); // короткое имя -> { id, label, src, src2x, href, at } из API ВК
 	const groupRequests = new Set(); // группы, которые уже запрашивались на этой странице: одна попытка, как и раньше
+	const checkedModules = new Map(CHUNK_GLOBALS.map((name) => [name, new Set()])); // модули сборки, в которых хранилища меню точно нет
 	let store = null; // модуль «left-menu-store» (его setLeftMenu уже с обёрткой, если перехват удался)
 	let watched = null; // меню, за которым следит наблюдатель
 	let scheduled = false;
@@ -340,7 +341,8 @@ import appIcon from '@vkontakte/icons/src/svg/20/services_outline_20.svg' with {
 		} catch { /* не вышло: остаётся запасной путь */ }
 	};
 
-	// Модуль хранилища из сборки (если перехват не удался): ищется по названию хранилища в исходнике и по набору функций
+	// Модуль хранилища из сборки (если перехват не удался): ищется по названию хранилища в исходнике и по набору функций.
+	// Исходник каждого модуля просматривается один раз: их тысячи, а поиск повторяется при изменениях меню
 	const findStore = () => {
 		if (store) return store;
 		for (const name of CHUNK_GLOBALS) {
@@ -351,8 +353,13 @@ import appIcon from '@vkontakte/icons/src/svg/20/services_outline_20.svg' with {
 				chunks.push([[Symbol('warlord-pins')], {}, (value) => { require = value; }]);
 			} catch { /* загрузчик сборки отказал */ }
 			if (!require?.m) continue;
+			const checked = checkedModules.get(name);
 			for (const id of Object.keys(require.m)) {
-				if (!String(require.m[id]).includes(STORE_NAME)) continue;
+				if (checked.has(id)) continue;
+				if (!String(require.m[id]).includes(STORE_NAME)) {
+					checked.add(id);
+					continue;
+				}
 				try {
 					const exports = require(id);
 					if (typeof exports?.setLeftMenu === 'function') return (store = exports);

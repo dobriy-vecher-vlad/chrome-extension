@@ -137,7 +137,7 @@ function ExtraSection({ profile, open, onToggle }) {
 			onToggle={onToggle}
 			icon={<Icon20Stars />}
 			title="Прочие характеристики игрока"
-			subtitle={`Первый вход ${buildPhrase({ number: firstDays, after: days })} назад, последний ${dateForm(parseDate(profile.date[1]), 'large')}`}
+			subtitle={`Первый вход ${buildPhrase({ number: firstDays, after: days })} назад, последний ${dateForm(parseDate(profile.date[1], profile.at), 'large')}`}
 		>
 			<Grid size="s">
 				<Stat
@@ -145,8 +145,8 @@ function ExtraSection({ profile, open, onToggle }) {
 					value={numberSpaces(firstDays)}
 					tip={`${buildPhrase({ number: years, after: ['год', 'года', 'лет'] })} и ${buildPhrase({ number: firstDays - 365 * years, after: days })}`}
 				/>
-				<Stat label="первый вход в игру" value={dateForm(parseDate(profile.date[0]), 'large')} tip={dateForm(parseDate(profile.date[0]))} />
-				<Stat label="последний вход в игру" value={dateForm(parseDate(profile.date[1]), 'large')} tip={dateForm(parseDate(profile.date[1]))} />
+				<Stat label="первый вход в игру" value={dateForm(parseDate(profile.date[0], profile.at), 'large')} tip={dateForm(parseDate(profile.date[0], profile.at))} />
+				<Stat label="последний вход в игру" value={dateForm(parseDate(profile.date[1], profile.at), 'large')} tip={dateForm(parseDate(profile.date[1], profile.at))} />
 			</Grid>
 			<Grid size="l">
 				<Stat label="текущая локация" value={location?.title || `Локация ${profile.location}`} tip={locationNote || undefined} />
@@ -214,7 +214,7 @@ function PersonnelSection({ clan, sorting, open, onToggle }) {
 								{ title: RANGS[member.rang - 1] || '' },
 								{ title: `${numberSpaces(member.hp)} HP` },
 								{ title: `${numberSpaces(member.dmg)} DMG` },
-								{ title: parseDate(member.date[1]).toLocaleDateString('ru'), right: true },
+								{ title: parseDate(member.date[1], member.at).toLocaleDateString('ru'), right: true },
 							]}
 							tooltip={<UserCard user={member} />}
 						/>
@@ -247,13 +247,14 @@ export function Content({ from, to, settings, reloadKey, onLoaded }) {
 
 	useEffect(() => {
 		let alive = true;
+		const cancel = new AbortController();
 		setHint('Загружаем данные');
 		setError(null);
 		setData(null);
 		setOpen(new Set());
 		(async () => {
 			try {
-				const result = await loadPlayer({ from, to, settings, onHint: (text) => alive && setHint(text) });
+				const result = await loadPlayer({ from, to, settings, signal: cancel.signal, onHint: (text) => alive && setHint(text) });
 				if (!alive) return;
 				setData(result);
 				setOpen(new Set(['profile'])); // сначала раскрыты характеристики игрока
@@ -263,7 +264,10 @@ export function Content({ from, to, settings, reloadKey, onLoaded }) {
 			}
 			if (alive) onLoaded?.();
 		})();
-		return () => { alive = false; };
+		return () => {
+			alive = false;
+			cancel.abort();
+		};
 	}, [to, reloadKey]);
 
 	if (data) {

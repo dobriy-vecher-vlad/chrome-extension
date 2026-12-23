@@ -41,8 +41,9 @@ const escapeAttributes = (text) => text.replace(ATTRIBUTE, (match, double, singl
 
 // Ответ сервера: JSON или XML. wrap — ответ без корневого элемента (data_clan.php), оборачиваем в <data>.
 // Запрос идёт через background: из страницы ВК он упирается в CORS.
-export async function getData(link, { wrap = false } = {}) {
-	for (let attempt = 0; attempt < RATE_LIMIT_RETRIES; attempt++) {
+// signal — загрузку отменили (блок закрыли или начали заново): повторы прекращаются
+export async function getData(link, { wrap = false, signal } = {}) {
+	for (let attempt = 0; attempt < RATE_LIMIT_RETRIES && !signal?.aborted; attempt++) {
 		const result = await send({ type: 'fetch', url: link });
 		if (!result.ok) {
 			if (result.error === 'rate limit') {
@@ -57,8 +58,10 @@ export async function getData(link, { wrap = false } = {}) {
 				data = JSON.parse(result.text);
 			} catch {
 				const text = result.text.replace(/^\s*<\?xml[^>]*\?>/, '');
+				// пустой ответ — сбой (сервер отверг запрос молча), а не «такого игрока нет»
+				if (!text.trim()) return null;
 				// текст без разметки — сообщение сервера об ошибке («Auth error!», «no clan data»), а не данные
-				if (text.trim() && !text.includes('<')) return text.trim();
+				if (!text.includes('<')) return text.trim();
 				data = parser.parse(escapeAttributes(wrap ? `<data>${text}</data>` : text));
 			}
 			return data && data.data !== undefined ? data.data : data;
@@ -110,6 +113,7 @@ export function parseUser(user = {}, statuses = null) {
 		def: Number(user.def) || 0, // защита
 		date: [Number(user.bd) * 1000 || 0, Number(user.l_t) * 1000 || 0, clan ? Number(user.clan_d) * 1000 || 0 : 0], // [первый вход, последний вход, стаж в клане]
 		location: Number(user.loc) || 0,
+		at: Date.now(), // когда получен ответ: от этого момента отсчитываются даты
 		clan, // номер клана
 		rang: clan ? Number(user.clan_r) || 0 : 0, // ранг в клане
 		avatar: '', // картинок персонажей у игры нет: аватарка из метки ника
@@ -147,8 +151,8 @@ function parseClan(data, statuses) {
 export class LoadError extends Error {}
 
 // Статусы с сервера; последний удачный ответ хранится, и если сервер не ответил (перезапуск при выкладке, сбой), блок работает на нём
-async function loadStatuses() {
-	const fresh = await getData(STATUSES_URL);
+async function loadStatuses(signal) {
+	const fresh = await getData(STATUSES_URL, { signal });
 	if (fresh && typeof fresh === 'object' && fresh.api_id) {
 		chrome.storage.local.set({ [STATUS_CACHE_KEY]: fresh }).catch(() => {});
 		return fresh;
@@ -157,23 +161,28 @@ async function loadStatuses() {
 	return saved[STATUS_CACHE_KEY] ?? null;
 }
 
-// Загрузка всего, что показывает блок. onHint — подсказка о текущем шаге, settings — какие разделы включены
-export async function loadPlayer({ from, to, settings, onHint }) {
+// Загрузка всего, что показывает блок. onHint — подсказка о текущем шаге, signal — отмена загрузки, settings — какие разделы включены
+export async function loadPlayer({ from, to, settings, onHint, signal }) {
 	const fail = (message) => { throw new LoadError(message); };
-	onHint('Получаем номер профиля');
-	if (!from && to) from = to;
-	// Номер просматриваемого профиля (to) нельзя подменять номером того, кто смотрит: лучше ошибка, чем чужие данные
-	if (!from || !to) fail('Ошибка при получении номера профиля');
-	onHint('Получаем статусы игроков');
-	const status = await loadStatuses();
+	// Каждый шаг начинается с проверки: блок могли закрыть, пока ждали прошлый ответ, и новые запросы только тратили бы лимит игры
+	const step = (text) => {
+		if (signal?.aborted) fail('Загрузка отменена');
+		onHint(text);
+	};
+	step('Получаем номер профиля');
+	// Номер просматриваемого профиля (to) нельзя подменять номером того, кто смотрит: лучше ошибка, чем чужие данные. И наоборот:
+	// from пуст у гостя, который не вошёл во ВКонтакте, и считать его владельцем профиля нельзя, иначе он увидел бы скрытого игрока
+	if (!to) fail('Ошибка при получении номера профиля');
+	step('Получаем статусы игроков');
+	const status = await loadStatuses(signal);
 	if (!status || typeof status !== 'object') fail('Ошибка при получении статусов');
 	const isAdmin = includes(status.scriptADMIN, from);
 	if (includes(status.statusBLOCK, from)) fail('Для вас доступ к скрипту ограничен');
 	if (includes(status.statusINVISIBLE, to) && from !== to && !isAdmin) fail('Информация игрока скрыта');
 
-	onHint('Получаем информацию игрока');
+	step('Получаем информацию игрока');
 	const request = encodeURIComponent(`<data><u>${to}</u></data>`);
-	const data = await getData(`${GAME_URL}game.php?api_uid=${status.api_vk_id}&api_type=vk&api_id=${status.api_id}&auth_key=${status.api_vk_auth_key}&f_data=${request}&i=7&UID=${status.api_vk_uid}`);
+	const data = await getData(`${GAME_URL}game.php?api_uid=${status.api_vk_id}&api_type=vk&api_id=${status.api_id}&auth_key=${status.api_vk_auth_key}&f_data=${request}&i=7&UID=${status.api_vk_uid}`, { signal });
 	// null — сбой запроса, строка — сообщение сервера, err_msg — ошибка в JSON (например, устаревшие ключи в статусах)
 	if (data == null || typeof data === 'string' && data.trim() || data?.err_msg) fail('Ошибка при чтении данных персонажа');
 	// Сервер всегда кладёт в ответ аккаунт из ключей (api_uid), а запрошенного игрока — только если он есть в игре:
@@ -187,8 +196,8 @@ export async function loadPlayer({ from, to, settings, onHint }) {
 		if (status.clanBLOCK?.[profile.clan] === 'full' && !isAdmin) {
 			clan = { hidden: true };
 		} else {
-			onHint('Получаем информацию клана');
-			const clanData = await getData(`${GAME_URL}data_clan.php?id=${profile.clan}`, { wrap: true });
+			step('Получаем информацию клана');
+			const clanData = await getData(`${GAME_URL}data_clan.php?id=${profile.clan}`, { wrap: true, signal });
 			// клан не загрузился (сбой или клан распущен): характеристики игрока всё равно показываем
 			clan = clanData?.clan ? parseClan(clanData, status) : { failed: true };
 		}
