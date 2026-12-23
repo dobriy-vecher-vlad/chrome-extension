@@ -1,11 +1,17 @@
 {
 	"manifest_version": 3,
 	"name": "YouTube Avatars",
-	"version": "1.0.0",
-	"description": "Returns avatars to YouTube without additional actions.",
+	"version": "1.1.0",
+	"description": "__MSG_description__",
+	"default_locale": "en",
+	"minimum_chrome_version": "103",
 	"action": {
-		"deafaul_icon": "icon.png",
-		"defalut_title": "YouTube Avatars"
+		"default_icon": {
+			"16": "icon.png",
+			"48": "icon-48.png"
+		},
+		"default_title": "YouTube Avatars",
+		"default_popup": "popup.html"
 	},
 	"icons": {
 		"16": "icon.png",
@@ -13,16 +19,42 @@
 		"128": "icon-128.png"
 	},
 	"background": {
-		"service_worker": "index.js"
+		"service_worker": "index.js",
+		"type": "module"
+	},
+	"declarative_net_request": {
+		"rule_resources": [
+			{
+				"id": "yt4",
+				"enabled": true,
+				"path": "rules/yt4.json"
+			},
+			{
+				"id": "yt3-google",
+				"enabled": false,
+				"path": "rules/yt3-google.json"
+			},
+			{
+				"id": "lh3",
+				"enabled": false,
+				"path": "rules/lh3.json"
+			},
+			{
+				"id": "yt3",
+				"enabled": false,
+				"path": "rules/yt3.json"
+			}
+		]
 	},
 	"host_permissions": [
 		"*://yt3.ggpht.com/*",
-		"*://yt4.ggpht.com/*",
-		"*://*.youtube.com/*"
+		"*://yt3.googleusercontent.com/*",
+		"*://*.youtube.com/*",
+		"*://*.youtube-nocookie.com/*"
 	],
 	"permissions": [
-		"declarativeNetRequest",
-		"declarativeNetRequestFeedback"
+		"declarativeNetRequestWithHostAccess",
+		"storage"
 	],
 	"update_url": "https://clients2.google.com/service/update2/crx"
 }

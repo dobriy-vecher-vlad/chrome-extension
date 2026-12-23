@@ -1,0 +1,26 @@
+<!doctype html>
+<html>
+	<head>
+		<meta charset="utf-8" />
+		<meta name="color-scheme" content="light dark" />
+		<title>YouTube Avatars</title>
+		<link rel="stylesheet" href="popup.css" />
+	</head>
+	<body>
+		<label class="header">
+			<img src="icon-48.png" alt="" width="24" height="24" />
+			<span class="title">YouTube Avatars</span>
+			<input id="enabled" class="switch" type="checkbox" role="switch" aria-label="YouTube Avatars" />
+		</label>
+
+		<fieldset id="servers" class="card">
+			<legend data-i18n="serverTitle"></legend>
+		</fieldset>
+
+		<p id="hint" class="hint" role="status"></p>
+
+		<button id="check" type="button" data-i18n="checkAgain"></button>
+
+		<script type="module" src="popup.js"></script>
+	</body>
+</html>
