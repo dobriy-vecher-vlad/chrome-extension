@@ -157,7 +157,7 @@ function ExtraSection({ profile, open, onToggle }) {
 					value={numberSpaces(firstDays)}
 					tip={`${buildPhrase({ number: years, after: ['год', 'года', 'лет'] })} и ${buildPhrase({ number: firstDays - 365 * years, after: days })}`}
 				/>
-				<Stat label="первый вход в игру" value={dateForm(parseDate(profile.date[0]), 'large')} tip={dateForm(parseDate(profile.date[0]))} />
+				<Stat label="первый вход в игру" value={dateForm(parseDate(profile.date[0], profile.at), 'large')} tip={dateForm(parseDate(profile.date[0], profile.at))} />
 				<Stat label="имя питомца" value={profile.pet.name || 'Нет питомца'} />
 				<Stat label="уровень питомца" value={numberSpaces(profile.pet.lvl)} tip={`${numberSpaces(profile.pet.exp)} опыта`} />
 				<Stat label="текущая эпоха" value={epoch} tip={`Эпоха ${profile.epoch} из ${EPOCHS.length}`} />
@@ -250,7 +250,7 @@ function PersonnelSection({ clan, sorting, open, onToggle }) {
 								{ title: RANGS[member.rang - 1] || '' },
 								{ title: `${numberSpaces(member.eq)} EQ` },
 								{ title: `${numberSpaces(member.dmg)} DMG` },
-								{ title: parseDate(member.date[0]).toLocaleDateString('ru'), right: true },
+								{ title: parseDate(member.date[0], member.at).toLocaleDateString('ru'), right: true },
 							]}
 							tooltip={<UserCard user={member} />}
 						/>
@@ -283,13 +283,14 @@ export function Content({ from, to, settings, reloadKey, onLoaded }) {
 
 	useEffect(() => {
 		let alive = true;
+		const cancel = new AbortController();
 		setHint('Загружаем данные');
 		setError(null);
 		setData(null);
 		setOpen(new Set());
 		(async () => {
 			try {
-				const result = await loadPlayer({ from, to, settings, onHint: (text) => alive && setHint(text) });
+				const result = await loadPlayer({ from, to, settings, signal: cancel.signal, onHint: (text) => alive && setHint(text) });
 				if (!alive) return;
 				setData(result);
 				setOpen(new Set(['profile'])); // сначала раскрыты характеристики игрока
@@ -299,7 +300,10 @@ export function Content({ from, to, settings, reloadKey, onLoaded }) {
 			}
 			if (alive) onLoaded?.();
 		})();
-		return () => { alive = false; };
+		return () => {
+			alive = false;
+			cancel.abort();
+		};
 	}, [to, reloadKey]);
 
 	if (data) {

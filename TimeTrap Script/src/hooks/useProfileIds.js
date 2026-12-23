@@ -3,6 +3,7 @@ import { send } from '../lib/messaging.js';
 
 const IDS_RETRY_MS = 1000;
 const IDS_RETRIES = 20; // на странице без владельца профиля (сообщество и т. п.) номера не появятся, бесконечно спрашивать незачем
+const GUEST_RETRIES = 3; // номер профиля уже известен, а номера того, кто смотрит, всё нет: человек не вошёл во ВКонтакте, дольше не ждём
 
 // Номер владельца из DOM профиля: у аватарки id вида profile_avatar_<номер>. ВК обновляет её вместе со страницей,
 // в отличие от переменной cur.oid: после возврата по истории браузера (назад/вперёд) cur.oid остаётся пустой.
@@ -54,9 +55,9 @@ export function useProfileIds(path) {
 			const result = await send({ type: 'script-ids' });
 			if (!alive) return;
 			const { to, sure } = pick(result.to, lastDom);
-			if (result.ok && result.from && to) {
+			if (result.ok && to && (result.from || attempts >= GUEST_RETRIES)) {
 				if (sure) knownPaths.set(key, to);
-				setIds({ from: result.from, to });
+				setIds({ from: result.from || 0, to });
 			} else if (++attempts < IDS_RETRIES) timer = setTimeout(ask, IDS_RETRY_MS);
 			else setIds({ from: result.from || 0, to: to || 0 });
 		};

@@ -379,12 +379,6 @@
 	display: flex;
 	justify-content: center;
 }
-.TimeTrapScriptStatGrid--columns1 .TimeTrapScriptStatCard__content {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	width: 100%;
-}
 /* VKUI 8 даёт значкам в after отступы (padding слева и справа), из-за чего подсказка встаёт не по центру значка.
    У исходного расширения отступов у значков нет совсем: обнуляем padding и margin, элемент остаётся шириной в значок */
 .TimeTrapScript .vkuiSimpleCell__after > .vkuiIcon,
@@ -500,16 +494,6 @@
 	font-weight: normal;
 	font-size: 13px;
 	line-height: 20px;
-}
-.TimeTrapScriptPlayerTable__cellIcons {
-	display: flex;
-	align-items: center;
-	gap: 4px;
-	color: var(--vkui--color_text_secondary);
-}
-.TimeTrapScriptPlayerTable__cellIcons svg {
-	width: 16px;
-	height: 16px;
 }
 
 /* заглушка и скелетон */
