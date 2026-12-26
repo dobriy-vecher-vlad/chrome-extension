@@ -28,6 +28,7 @@
 	--accent: #ff0033;
 	--ok: #107516;
 	--fail: #cc0000;
+	--press: rgba(255, 0, 51, 0.024);
 	--touch: 252, 222, 227;
 	--touch-alpha: 1;
 	--ease-grow: cubic-bezier(0.4, 0, 0, 1);
@@ -42,6 +43,7 @@
 		--rim: rgba(248, 248, 250, 0.05);
 		--ok: #2ba640;
 		--fail: #ff4e45;
+		--press: rgba(255, 0, 51, 0.05);
 		--touch: 244, 148, 171;
 		--touch-alpha: 0.25;
 	}
@@ -93,7 +95,8 @@ fieldset:disabled {
 	cursor: pointer;
 }
 .row > svg,
-.row > img {
+.row > img,
+button > svg {
 	transition: scale 0.1s var(--ease-grow);
 }
 .row input {
@@ -159,12 +162,14 @@ button {
 	padding: 0 16px;
 	border: 0;
 	border-radius: 18px;
-	background: var(--fill);
+	background: none;
 	color: inherit;
 	font: inherit;
 	font-weight: 500;
 	cursor: pointer;
-	transition: background-color 0.4s var(--ease-fill);
+}
+button .light::before {
+	opacity: 1;
 }
 button[aria-busy='true'] {
 	color: var(--muted);
@@ -189,13 +194,29 @@ button[aria-busy='true'] svg {
 	pointer-events: none;
 	transition: scale 0.1s var(--ease-grow);
 }
-.light::before {
+.light::before,
+.light::after {
 	content: '';
 	position: absolute;
 	inset: 0;
 	background: var(--fill);
 	opacity: 0;
-	transition: opacity 0.4s var(--ease-fill);
+	transition:
+		opacity 0.4s var(--ease-fill),
+		background-color 0.4s var(--ease-fill);
+}
+/* При нажатии серая заливка уходит, иначе красный свет на ней мутнеет, и возвращается, пока он гаснет */
+.light:has(.fading)::before {
+	transition-duration: 0.4s, 2s;
+}
+.light:has(.light-touch:not(.fading))::before {
+	background-color: transparent;
+	transition-duration: 0.4s;
+}
+/* Красная подложка нажатия */
+.light::after {
+	background: var(--press);
+	transition-duration: 0.45s;
 }
 .light-hover,
 .light-touch {
@@ -234,6 +255,11 @@ button:not([aria-busy='true']):active .light-hover {
 	opacity: 0.35;
 	transition-duration: 0.04s;
 }
+.row:not(fieldset:disabled *):active .light::after,
+button:not([aria-busy='true']):active .light::after {
+	opacity: 1;
+	transition-duration: 0.04s;
+}
 fieldset:disabled .server {
 	cursor: default;
 }
@@ -244,15 +270,18 @@ button:focus-visible {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-	.row:not(fieldset:disabled *, .server:has(:checked)):hover .light {
+	.row:not(fieldset:disabled *, .server:has(:checked)):hover .light,
+	button:not([aria-busy='true']):hover .light {
 		scale: 1.03;
 		transition-duration: 0.15s;
 	}
-	.row:not(fieldset:disabled *):hover > :is(svg, img) {
+	.row:not(fieldset:disabled *):hover > :is(svg, img),
+	button:not([aria-busy='true']):hover > svg {
 		scale: 1.06;
 		transition-duration: 0.15s;
 	}
-	.row:not(fieldset:disabled *, .server:has(:checked)):active .light {
+	.row:not(fieldset:disabled *, .server:has(:checked)):active .light,
+	button:not([aria-busy='true']):active .light {
 		scale: 1;
 		transition-duration: 0.1s;
 	}
